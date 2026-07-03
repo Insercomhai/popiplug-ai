@@ -1,0 +1,88 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+    container_name: popiplug-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_APP_URL: https://ai.popiplug.com
+      NEXT_PUBLIC_SITE_URL: https://popiplug.com
+      NEXT_PUBLIC_API_URL: https://api.popiplug.com
+      NEXT_PUBLIC_AUTH_URL: https://auth.popiplug.com
+      NEXT_PUBLIC_ACCOUNT_URL: https://account.popiplug.com
+      NEXT_PUBLIC_STUDIO_URL: https://studio.popiplug.com
+      NEXT_PUBLIC_IMAGE_URL: https://image.popiplug.com
+      NEXT_PUBLIC_VIDEO_URL: https://video.popiplug.com
+      NEXT_PUBLIC_GALLERY_URL: https://gallery.popiplug.com
+      NEXT_PUBLIC_MARKETPLACE_URL: https://marketplace.popiplug.com
+      NEXT_PUBLIC_DEVELOPERS_URL: https://developers.popiplug.com
+      NEXT_PUBLIC_DOCS_URL: https://docs.popiplug.com
+      NEXT_PUBLIC_SUPPORT_URL: https://support.popiplug.com
+      NEXT_PUBLIC_CDN_URL: https://cdn.popiplug.com
+      NEXT_PUBLIC_STORAGE_URL: https://storage.popiplug.com
+      BACKEND_URL: http://popiplug-backend:4000/api
+    expose:
+      - "3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: ./backend
+    container_name: popiplug-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      API_BASE_URL: https://api.popiplug.com
+      APP_ORIGIN: https://ai.popiplug.com
+      SITE_ORIGIN: https://popiplug.com
+      CORS_ORIGIN: https://ai.popiplug.com,https://popiplug.com,https://www.popiplug.com
+    volumes:
+      - ./storage:/app/storage
+    expose:
+      - "4000"
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:4000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: popiplug-redis
+    restart: unless-stopped
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  popiplug-db:
+    container_name: popiplug-postgres
+    image: postgres:15-alpine
+    restart: always
+    env_file:
+      - .env
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:

@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(cuid())
+  email        String         @unique
+  name         String?
+  passwordHash String?
+  plan         String         @default("free")
+  credits      Int            @default(30)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  assets       Asset[]
+  jobs         Job[]
+  projects     Project[]
+  predictions  Prediction[]
+  creditLedger CreditLedger[]
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  title     String
+  type      String
+  status    String   @default("draft")
+  prompt    String?
+  outputUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model Asset {
+  id           String       @id @default(cuid())
+  originalName String
+  fileName     String       @unique
+  mimeType     String
+  size         Int
+  url          String
+  kind         String       @default("upload")
+  createdAt    DateTime     @default(now())
+  userId       String?
+  user         User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  jobs         Job[]
+  predictions  Prediction[]
+}
+
+model Job {
+  id          String       @id @default(cuid())
+  type        String
+  status      String       @default("queued")
+  prompt      String?
+  input       Json?
+  output      Json?
+  error       String?
+  progress    Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  userId      String?
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  assetId     String?
+  asset       Asset?       @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  predictions Prediction[]
+}
+
+model CreditLedger {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  amount    Int
+  balance   Int
+  reason    String
+  tool      String?
+  jobId     String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model Prediction {
+  id           String   @id @default(cuid())
+  provider     String
+  predictionId String   @unique
+  model        String
+  status       String   @default("starting")
+  input        Json?
+  output       Json?
+  error        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  jobId String?
+  job   Job?    @relation(fields: [jobId], references: [id], onDelete: SetNull)
+
+  assetId String?
+  asset   Asset?  @relation(fields: [assetId], references: [id], onDelete: SetNull)
+
+  @@index([predictionId])
+  @@index([status])
+  @@index([userId, createdAt])
+  @@index([jobId])
+}
