@@ -1,153 +1,148 @@
-const modelCards = [
-  { name: 'Popiplug Realistic', tag: 'Imagem IA', tone: 'art1' },
-  { name: 'Flux Schnell', tag: 'Rapido', tone: 'art2' },
-  { name: 'GPT Image', tag: 'Detalhe', tone: 'art3' },
-  { name: 'Produto Studio', tag: 'E-commerce', tone: 'art4' },
-  { name: 'Avatar Concept', tag: 'Personagem', tone: 'art5' },
-  { name: 'Logo Neon', tag: 'Marca', tone: 'art6' }
+'use client';
+
+import { useMemo, useState } from 'react';
+import { apiPost } from '../../../lib/api';
+
+const imageModes = [
+  { key: 'text-to-image', label: 'Text to Image', hint: 'Crie imagens a partir de prompt.', cost: 8, needsUpload: false },
+  { key: 'image-to-image', label: 'Image to Image', hint: 'Transforme uma imagem de referencia.', cost: 8, needsUpload: true },
+  { key: 'inpainting', label: 'Inpainting', hint: 'Remova ou substitua areas selecionadas.', cost: 10, needsUpload: true },
+  { key: 'outpainting', label: 'Outpainting', hint: 'Expanda a cena alem das bordas.', cost: 12, needsUpload: true },
+  { key: 'face-swap', label: 'Face Swap', hint: 'Troque rosto para fotos e campanhas.', cost: 12, needsUpload: true },
+  { key: 'background-remover', label: 'Background Remover', hint: 'Remova fundo e gere PNG limpo.', cost: 4, needsUpload: true },
+  { key: 'upscaler', label: 'Upscaler', hint: 'Aumente resolucao mantendo detalhes.', cost: 6, needsUpload: true },
+  { key: 'relight', label: 'Relight', hint: 'Recrie iluminacao de retratos e produtos.', cost: 8, needsUpload: true },
+  { key: 'sketch', label: 'Sketch', hint: 'Transforme rascunhos em arte final.', cost: 8, needsUpload: true },
+  { key: 'controlnet', label: 'ControlNet', hint: 'Controle pose, bordas, profundidade e layout.', cost: 10, needsUpload: true }
 ];
 
-const gallery = [
-  ['Portrait editorial', 'Flux', 'tall art1'],
-  ['Sneaker campaign', 'Produto', 'art2'],
-  ['Anime city', 'Popiplug', 'tall art3'],
-  ['Luxury bottle', 'Ads', 'art4'],
-  ['Food commercial', 'Studio', 'art5'],
-  ['Cyber fashion', 'Imagem IA', 'tall art6'],
-  ['Logo chrome', 'Brand', 'art7'],
-  ['Room design', 'Interior', 'art8'],
-  ['Character sheet', 'Consistencia', 'tall art9'],
-  ['Social thumbnail', 'Creator', 'art10'],
-  ['Nature fantasy', 'Concept', 'tall art11'],
-  ['Product packshot', 'Commerce', 'art12']
-];
-
-const categories = ['Tudo', 'Retrato', 'Produto', 'Logo', 'Anime', 'Moda', 'Arquitetura', 'Marketing', 'Personagem'];
-
-export const metadata = {
-  title: 'Criar imagem | POPIPLUG AI'
-};
+const presets = ['Cinematic', 'Product Photo', 'Editorial Portrait', 'Anime', 'Architecture', 'Logo', 'Fashion', 'Social Ad'];
+const ratios = ['1:1', '16:9', '9:16', '4:5', '3:2'];
+const quality = ['Draft', 'Standard', 'High', 'Ultra'];
 
 export default function AppImagePage() {
+  const [modeKey, setModeKey] = useState('text-to-image');
+  const [prompt, setPrompt] = useState('Retrato editorial de uma criadora futurista, luz neon roxa, alto detalhe, fundo premium.');
+  const [negativePrompt, setNegativePrompt] = useState('blur, watermark, low quality');
+  const [ratio, setRatio] = useState('1:1');
+  const [preset, setPreset] = useState('Cinematic');
+  const [strength, setStrength] = useState(55);
+  const [status, setStatus] = useState('Pronto para configurar uma nova geracao.');
+
+  const mode = useMemo(() => imageModes.find((item) => item.key === modeKey) || imageModes[0], [modeKey]);
+
+  async function submitJob(event) {
+    event.preventDefault();
+    setStatus(`${mode.label} sendo enviado ao provedor de imagem configurado...`);
+
+    try {
+      const response = await apiPost('/api/ai/generate', {
+        category: 'image',
+        operation: mode.key,
+        tool: mode.key,
+        prompt,
+        negativePrompt,
+        aspectRatio: ratio,
+        options: { preset, strength }
+      });
+      setStatus(`${mode.label} aceito por ${response.provider}. Status: ${response.result?.status || response.result?.type || 'processando'}.`);
+    } catch (error) {
+      setStatus(error.message || 'Falha ao enviar para o provedor de imagem. Verifique a configuracao no backend.');
+    }
+  }
+
   return (
-    <div className="imageStudioPage">
-      <section className="imageStudioToolbar">
+    <main className="aiImageModule">
+      <section className="aiImageHero">
         <div>
-          <span className="appEyebrow">POPIPLUG IMAGE STUDIO</span>
-          <h2>Criar imagem</h2>
-          <p>Gere imagens, produtos, thumbnails e personagens com modelos de IA em uma tela profissional.</p>
+          <span>POPIPLUG AI IMAGE</span>
+          <h2>{mode.label}</h2>
+          <p>{mode.hint} Modulo completo para criacao, edicao, restauracao e controle visual.</p>
         </div>
-        <div className="imageStudioModes" aria-label="Modos de criacao">
-          <button className="active" type="button">Texto para imagem</button>
-          <button type="button">Imagem para imagem</button>
-          <button type="button">Produto</button>
-        </div>
+        <strong>{mode.cost} creditos</strong>
       </section>
 
-      <section className="imageStudioGrid">
-        <aside className="imageCreatePanel">
-          <div className="imageUploadPreview">
-            <button type="button">+ Add reference</button>
-            <span>Arraste imagem, logo ou produto para combinar referencias.</span>
-          </div>
+      <nav className="aiImageModeGrid" aria-label="AI Image modes">
+        {imageModes.map((item) => (
+          <button className={item.key === modeKey ? 'active' : ''} type="button" onClick={() => setModeKey(item.key)} key={item.key}>
+            <strong>{item.label}</strong>
+            <span>{item.hint}</span>
+          </button>
+        ))}
+      </nav>
+
+      <section className="aiImageWorkspace">
+        <form className="aiImagePanel" onSubmit={submitJob}>
+          {mode.needsUpload ? (
+            <div className="aiImageDropzone">
+              <button type="button">Adicionar imagem</button>
+              <span>PNG, JPG, WEBP ou referencia de projeto. Area pronta para upload real.</span>
+            </div>
+          ) : null}
 
           <label>
             Prompt
-            <textarea defaultValue="Retrato cinematografico de uma criadora futurista em luz neon roxa, fundo premium, alto detalhe, composicao editorial." />
+            <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} />
           </label>
 
-          <div className="imagePromptActions">
-            <button type="button">AI Prompt</button>
-            <span>138 / 15000</span>
-          </div>
-
-          <label>
-            Modelo
-            <select defaultValue="flux">
-              <option value="flux">Flux Schnell</option>
-              <option value="gpt">GPT Image</option>
-              <option value="product">Popiplug Product</option>
-            </select>
-          </label>
-
-          <div className="imageOptionGrid">
-            <button type="button">4 imagens</button>
-            <button type="button">1:1</button>
-            <button type="button">4K</button>
-            <button type="button">Light: none</button>
-          </div>
-
-          <div className="imageUnlimited">
-            <span>Unlimited Mode</span>
-            <i>Pro</i>
-            <b />
-          </div>
-
-          <button className="imageGenerateBtn" type="button">Gerar imagem</button>
-        </aside>
-
-        <main className="imageStudioMain">
-          <div className="imageModelStrip">
-            {modelCards.map((card) => (
-              <article className={`imageModelCard ${card.tone}`} key={card.name}>
-                <span>{card.tag}</span>
-                <strong>{card.name}</strong>
-              </article>
-            ))}
-          </div>
-
-          <div className="imageCategoryRow">
-            {categories.map((item, index) => (
-              <button className={index === 0 ? 'active' : ''} type="button" key={item}>{item}</button>
-            ))}
-          </div>
-
-          <div className="imageGallery">
-            {gallery.map(([title, model, tone]) => (
-              <article className={`imageGalleryCard ${tone}`} key={title}>
-                <div className="imageGalleryArt">
-                  <span />
-                  <span />
-                </div>
-                <div className="imageGalleryOverlay">
-                  <strong>{title}</strong>
-                  <small>{model}</small>
-                  <button type="button">Criar</button>
-                </div>
-              </article>
-            ))}
-          </div>
-        </main>
-
-        <aside className="imageResultPanel">
-          <div className="imageResultEmpty">
-            <div />
-            <strong>Suas criacoes aparecem aqui</strong>
-            <p>Ao gerar uma imagem, o resultado sera salvo na biblioteca e no historico do projeto.</p>
-            <button type="button">Biblioteca de resultados</button>
-          </div>
-
-          <div className="imageSettingsBox">
-            <h3>Configuracoes</h3>
-            <label>
-              Estilo
-              <select defaultValue="cinematic">
-                <option value="cinematic">Cinematic</option>
-                <option value="photo">Foto realista</option>
-                <option value="commerce">Produto premium</option>
-              </select>
-            </label>
-            <label>
-              Seed
-              <input defaultValue="Auto" />
-            </label>
+          {mode.key !== 'background-remover' ? (
             <label>
               Prompt negativo
-              <input placeholder="blur, low quality, watermark" />
+              <input value={negativePrompt} onChange={(event) => setNegativePrompt(event.target.value)} />
             </label>
+          ) : null}
+
+          <div className="aiImageFields">
+            <label>Preset<select value={preset} onChange={(event) => setPreset(event.target.value)}>{presets.map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label>Aspect ratio<select value={ratio} onChange={(event) => setRatio(event.target.value)}>{ratios.map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label>Qualidade<select defaultValue="High">{quality.map((item) => <option key={item}>{item}</option>)}</select></label>
+            <label>Modelo<select defaultValue="flux"><option value="flux">Flux Schnell</option><option value="gpt">GPT Image</option><option value="popiplug">PopiPlug Vision</option></select></label>
           </div>
+
+          <ModeControls modeKey={mode.key} strength={strength} setStrength={setStrength} />
+
+          <button className="aiImageGenerate" type="submit">Gerar com {mode.label}</button>
+          <p className="aiImageStatus">{status}</p>
+        </form>
+
+        <section className="aiImagePreview">
+          <div className={`aiImageCanvas ${mode.key}`}>
+            <span>{mode.label}</span>
+          </div>
+          <div className="aiImageResultActions">
+            <button type="button">Salvar nos favoritos</button>
+            <button type="button">Adicionar a colecao</button>
+            <button type="button">Download</button>
+          </div>
+        </section>
+
+        <aside className="aiImageQueue">
+          <h3>Pipeline</h3>
+          {['Upload/Prompt', 'Validacao', 'Geracao', 'Revisao', 'Download'].map((step, index) => <article key={step}><span>{index + 1}</span><strong>{step}</strong><small>{index < 2 ? 'Pronto' : 'Aguardando'}</small></article>)}
         </aside>
       </section>
+    </main>
+  );
+}
+
+function ModeControls({ modeKey, strength, setStrength }) {
+  const labels = {
+    'text-to-image': ['Criatividade', 'Guidance scale'],
+    'image-to-image': ['Forca de transformacao', 'Preservar composicao'],
+    inpainting: ['Precisao da mascara', 'Blend de borda'],
+    outpainting: ['Expansao', 'Continuidade visual'],
+    'face-swap': ['Similaridade facial', 'Preservar expressao'],
+    'background-remover': ['Suavizar borda', 'Exportar transparencia'],
+    upscaler: ['Fator de escala', 'Reducao de ruido'],
+    relight: ['Intensidade da luz', 'Direcao da luz'],
+    sketch: ['Fidelidade ao traco', 'Arte final'],
+    controlnet: ['Peso do controle', 'Tipo de controle']
+  }[modeKey] || ['Intensidade', 'Controle'];
+
+  return (
+    <div className="aiImageControls">
+      <label>{labels[0]}<input type="range" min="0" max="100" value={strength} onChange={(event) => setStrength(event.target.value)} /></label>
+      <label>{labels[1]}<select defaultValue="balanced"><option value="balanced">Balanced</option><option value="strict">Strict</option><option value="creative">Creative</option></select></label>
     </div>
   );
 }

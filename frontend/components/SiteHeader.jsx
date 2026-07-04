@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import ProductsMegaMenu from './ProductsMegaMenu';
 import { appConfig } from '../lib/config';
+import { useGlobalChrome } from './GlobalChromeContext';
 
 const createMenu = [
   { label: 'Criar imagem', href: appConfig.imageUrl, icon: 'brush' },
@@ -101,6 +102,10 @@ function CreateMenuItem({ item }) {
 }
 
 export default function SiteHeader() {
+  const { suppressLocalHeader } = useGlobalChrome();
+
+  if (suppressLocalHeader) return null;
+
   return (
     <>
       <div className="promoTop">
@@ -161,3 +166,4 @@ export default function SiteHeader() {
     </>
   );
 }
+

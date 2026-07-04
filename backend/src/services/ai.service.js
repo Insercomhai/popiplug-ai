@@ -1,3 +1,7 @@
+import { createCacheKey, getCache, setCache } from './cache.service.js';
+import { readyClient } from './queue.service.js';
+import { executeAiRouter } from './ai-router.service.js';
+
 const OPENAI_API_URL = 'https://api.openai.com/v1/responses';
 const DEFAULT_MODEL = process.env.OPENAI_MODEL || 'gpt-4o-mini';
 
@@ -64,42 +68,18 @@ async function callOpenAiJson(systemPrompt, userPayload) {
     return null;
   }
 
-  const response = await fetch(OPENAI_API_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model: DEFAULT_MODEL,
-      input: [
-        {
-          role: 'system',
-          content: systemPrompt
-        },
-        {
-          role: 'user',
-          content: JSON.stringify(userPayload)
-        }
-      ],
-      text: {
-        format: {
-          type: 'json_object'
-        }
-      }
-    })
+  const response = await executeAiRouter('chat', 'chat', {
+    prompt: `${systemPrompt}\n\nReturn only valid JSON for this payload:\n${JSON.stringify(userPayload)}`,
+    responseFormat: 'json_object'
+  }, {
+    source: 'ai_planner',
+    preferredProvider: 'openai-chat',
+    preferredModel: DEFAULT_MODEL,
+    optimizer: 'latency',
+    maxRetries: 1
   });
 
-  const body = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    const message = body.error?.message || `OpenAI request failed with status ${response.status}`;
-    const error = new Error(message);
-    error.statusCode = 502;
-    throw error;
-  }
-
-  const text = body.output_text || body.output?.[0]?.content?.[0]?.text || '{}';
+  const text = response.result?.text || response.result?.output_text || '{}';
   return JSON.parse(text);
 }
 
@@ -111,6 +91,20 @@ export async function generateAiPlan(payload = {}) {
   const tool = normalizeTool(payload.type || payload.tool);
   const prompt = cleanText(payload.prompt || payload.description);
   const language = payload.language || 'pt-BR';
+  const cacheKey = createCacheKey('ai-plan:v1', {
+    tool,
+    prompt,
+    language,
+    options: payload.options || {}
+  });
+  const redisClient = await readyClient().catch(() => null);
+  const cached = await getCache(cacheKey, redisClient);
+  if (cached.hit) {
+    return {
+      ...cached.value,
+      cache: { hit: true, provider: cached.provider }
+    };
+  }
 
   const systemPrompt = [
     'Voce e o planejador de IA da plataforma POPIPLUG AI.',
@@ -129,14 +123,18 @@ export async function generateAiPlan(payload = {}) {
     options: payload.options || {}
   });
 
-  return {
+  const result = {
     ...fallback,
     ...(aiResult || {}),
     provider: aiResult ? 'openai' : fallback.provider,
     model: aiResult ? DEFAULT_MODEL : fallback.model,
     tool,
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    cache: { hit: false, provider: redisClient ? 'redis' : 'memory' }
   };
+
+  await setCache(cacheKey, result, redisClient, Number(process.env.AI_PLAN_CACHE_TTL_SECONDS || 600));
+  return result;
 }
 
 export async function improvePrompt(payload = {}) {
@@ -183,3 +181,5 @@ export async function createRenderPlan(payload = {}) {
     }
   };
 }
+
+

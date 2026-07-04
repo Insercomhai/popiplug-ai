@@ -1,5 +1,5 @@
-import AppSectionPage from '../../../components/AppSectionPage';
+import ModelsManager from '../../../components/ModelsManager';
 
 export default function AppModelsPage() {
-  return <AppSectionPage type="models" />;
+  return <ModelsManager />;
 }

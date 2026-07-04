@@ -1,5 +1,5 @@
-import AppSectionPage from '../../../components/AppSectionPage';
+import MediaStudio from '../../../components/MediaStudio';
 
 export default function AppAvatarPage() {
-  return <AppSectionPage type="avatar" />;
+  return <MediaStudio type="avatar" />;
 }

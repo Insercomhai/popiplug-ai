@@ -693,3 +693,33 @@
     linear-gradient(115deg, transparent 0 28%, rgba(0, 0, 0, .32) 28.5% 31%, transparent 31.5%),
     linear-gradient(20deg, transparent 0 46%, rgba(255, 255, 255, .25) 46.5% 48%, transparent 48.5%);
 }
+
+.githubLogo {
+  min-width: 34px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fff;
+  background: #24292f;
+  border-radius: 999px;
+  padding: 5px 6px;
+}
+
+.authLinksRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inlineAuthLink {
+  border: 0;
+  background: transparent;
+  color: rgba(255,255,255,.68);
+  font-size: 13px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.inlineAuthLink:hover {
+  color: #1f9cff;
+}

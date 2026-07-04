@@ -27,6 +27,14 @@ const slides = [
   }
 ];
 
+const socialProviders = [
+  ['google', 'Google', 'G', 'googleLogo'],
+  ['facebook', 'Facebook', 'f', 'facebookLogo'],
+  ['apple', 'Apple', 'Apple', 'appleLogo'],
+  ['github', 'GitHub', 'GH', 'githubLogo'],
+  ['microsoft', 'Microsoft', 'MS', 'githubLogo']
+];
+
 function getRedirectPath() {
   if (typeof window === 'undefined') return '/app';
   const params = new URLSearchParams(window.location.search);
@@ -39,47 +47,42 @@ function getRedirectPath() {
   return next;
 }
 
-function createLocalSession({ email, name }) {
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const cleanName = String(name || cleanEmail.split('@')[0] || 'Criador POPIPLUG').trim();
-  const user = {
-    id: `local-${Date.now()}`,
-    email: cleanEmail,
-    name: cleanName,
-    plan: 'free',
-    credits: 30
-  };
-
-  localStorage.setItem('popiplug_token', `local-preview-${Date.now()}`);
-  localStorage.setItem('popiplug_user', JSON.stringify(user));
-  window.location.href = getRedirectPath();
-}
-
-export default function AuthPage() {
+export default function AuthPage({ initialMode = 'login' }) {
   const [activeSlide, setActiveSlide] = useState(0);
-  const [mode, setMode] = useState('login');
-  const [showEmail, setShowEmail] = useState(false);
+  const [mode, setMode] = useState(initialMode);
+  const [showEmail, setShowEmail] = useState(initialMode !== 'login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [token, setToken] = useState('');
   const [status, setStatus] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const isRegister = mode === 'register';
+  const isRecover = mode === 'recover';
+  const isVerify = mode === 'verify';
+  const isCredentialMode = mode === 'login' || mode === 'register';
   const slide = slides[activeSlide];
 
   useEffect(() => {
-    if (window.localStorage.getItem('popiplug_token')) {
+    if (window.localStorage.getItem('popiplug_token') && isCredentialMode) {
       window.location.href = getRedirectPath();
       return undefined;
     }
+
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get('token');
+    const urlEmail = params.get('email');
+    if (urlToken) setToken(urlToken);
+    if (urlEmail) setEmail(urlEmail);
 
     const timer = window.setInterval(() => {
       setActiveSlide((current) => (current + 1) % slides.length);
     }, 5200);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [isCredentialMode]);
 
   function openEmailForm(nextMode = mode) {
     setMode(nextMode);
@@ -87,9 +90,26 @@ export default function AuthPage() {
     setStatus('');
   }
 
-  function handleSocial(provider) {
-    setShowEmail(true);
-    setStatus(`${provider} visual pronto. Para entrar agora, use e-mail e senha.`);
+  async function handleSocial(provider, label) {
+    setStatus('');
+    setIsLoading(true);
+
+    try {
+      const response = await fetch(`${appConfig.apiUrl}/api/auth/oauth/${provider}`, { method: 'POST' });
+      const data = await response.json().catch(() => ({}));
+
+      if (data.authorizationUrl) {
+        window.location.href = data.authorizationUrl;
+        return;
+      }
+
+      throw new Error(data.message || `${label} ainda nao esta configurado.`);
+    } catch (error) {
+      setShowEmail(true);
+      setStatus(error.message || `${label} esta preparado. Configure as credenciais OAuth para ativar.`);
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   async function submitAuth(event) {
@@ -98,8 +118,32 @@ export default function AuthPage() {
     setIsLoading(true);
 
     try {
-      const endpoint = isRegister ? '/auth/register' : '/auth/login';
-      const payload = isRegister ? { name, email, password } : { email, password };
+      if (isRecover) {
+        const response = await fetch(`${appConfig.apiUrl}/api/auth/forgot-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || data.error || 'Nao foi possivel solicitar recuperacao.');
+        setStatus(data.message || 'Verifique seu e-mail para recuperar a senha.');
+        return;
+      }
+
+      if (isVerify) {
+        const response = await fetch(`${appConfig.apiUrl}/api/auth/verify-email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || data.error || 'Nao foi possivel verificar o e-mail.');
+        setStatus(data.message || 'E-mail verificado. Voce ja pode entrar.');
+        return;
+      }
+
+      const endpoint = isRegister ? '/api/auth/register' : '/api/auth/login';
+      const payload = isRegister ? { name, email, password, rememberMe } : { email, password, rememberMe };
       const response = await fetch(`${appConfig.apiUrl}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -112,8 +156,12 @@ export default function AuthPage() {
         throw new Error(data.message || data.error || 'Nao foi possivel autenticar agora.');
       }
 
-      if (data.token) {
-        localStorage.setItem('popiplug_token', data.token);
+      if (data.accessToken || data.token) {
+        localStorage.setItem('popiplug_token', data.accessToken || data.token);
+      }
+
+      if (data.refreshToken) {
+        localStorage.setItem('popiplug_refresh_token', data.refreshToken);
       }
 
       if (data.user) {
@@ -122,11 +170,6 @@ export default function AuthPage() {
 
       window.location.href = getRedirectPath();
     } catch (error) {
-      if (email.includes('@') && password.length >= 6) {
-        createLocalSession({ email, name: isRegister ? name : email.split('@')[0] });
-        return;
-      }
-
       setStatus(error.message || 'Nao foi possivel autenticar agora.');
     } finally {
       setIsLoading(false);
@@ -135,15 +178,15 @@ export default function AuthPage() {
 
   return (
     <main className={styles.authPage}>
-      <section className={styles.authModal} aria-label="Login POPIPLUG AI">
+      <section className={styles.authModal} aria-label="Autenticacao POPIPLUG AI">
         <div className={styles.loginPanel}>
           <Link className={styles.brandMark} href="/" aria-label="Voltar para POPIPLUG AI">
             <Image src="/brand/popiplug-logo-adjusted.jpeg" alt="POPIPLUG AI" width={72} height={72} priority />
           </Link>
 
           <div className={styles.titleBlock}>
-            <h1>Bem-vindo ao POPIPLUG AI</h1>
-            <p>Faca Login ou Cadastre-se para Continuar</p>
+            <h1>{isRecover ? 'Recuperar senha' : isVerify ? 'Verificar e-mail' : 'Bem-vindo ao POPIPLUG AI'}</h1>
+            <p>{isRecover ? 'Informe o e-mail da conta para receber instrucoes.' : isVerify ? 'Cole o token recebido por e-mail para validar sua conta.' : 'Faca Login ou Cadastre-se para Continuar'}</p>
           </div>
 
           <div className={styles.modeSwitch} role="tablist" aria-label="Escolha login ou cadastro">
@@ -151,24 +194,24 @@ export default function AuthPage() {
             <button className={mode === 'register' ? styles.activeMode : ''} type="button" onClick={() => openEmailForm('register')}>Cadastrar</button>
           </div>
 
-          <div className={styles.socialStack}>
-            <button type="button" onClick={() => handleSocial('Google')}>
-              <span className={styles.googleLogo}>G</span>
-              Continuar com Google
-            </button>
-            <button type="button" onClick={() => handleSocial('Facebook')}>
-              <span className={styles.facebookLogo}>f</span>
-              Continuar com Facebook
-            </button>
-            <button type="button" onClick={() => handleSocial('Apple')}>
-              <span className={styles.appleLogo}>Apple</span>
-              Continuar com Apple
-            </button>
-          </div>
+          {isCredentialMode ? (
+            <div className={styles.socialStack}>
+              {socialProviders.map(([provider, label, mark, className]) => (
+                <button type="button" onClick={() => handleSocial(provider, label)} key={provider} disabled={isLoading}>
+                  <span className={styles[className]}>{mark}</span>
+                  Continuar com {label}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
-          <button className={styles.moreLogin} type="button" onClick={() => setShowEmail((value) => !value)}>
-            Mais opcoes de login <span>{showEmail ? 'v' : '>'}</span>
-          </button>
+          <div className={styles.authLinksRow}>
+            <button className={styles.moreLogin} type="button" onClick={() => setShowEmail((value) => !value)}>
+              {isCredentialMode ? 'Mais opcoes de login' : 'Formulario'} <span>{showEmail ? 'v' : '>'}</span>
+            </button>
+            <button className={styles.inlineAuthLink} type="button" onClick={() => openEmailForm('recover')}>Esqueci a senha</button>
+            <button className={styles.inlineAuthLink} type="button" onClick={() => openEmailForm('verify')}>Verificar e-mail</button>
+          </div>
 
           {showEmail ? (
             <form className={styles.emailForm} onSubmit={submitAuth}>
@@ -179,18 +222,35 @@ export default function AuthPage() {
                 </label>
               ) : null}
 
-              <label>
-                E-mail
-                <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="name@email.com" autoComplete="email" required />
-              </label>
+              {!isVerify ? (
+                <label>
+                  E-mail
+                  <input value={email} onChange={(event) => setEmail(event.target.value)} type="email" placeholder="name@email.com" autoComplete="email" required />
+                </label>
+              ) : null}
 
-              <label>
-                Palavra-passe
-                <input value={password} onChange={(event) => setPassword(event.target.value)} type="password" placeholder="Digite sua senha" autoComplete={isRegister ? 'new-password' : 'current-password'} required />
-              </label>
+              {isVerify ? (
+                <label>
+                  Token de verificacao
+                  <input value={token} onChange={(event) => setToken(event.target.value)} placeholder="Cole o token recebido" required />
+                </label>
+              ) : null}
+
+              {isCredentialMode ? (
+                <>
+                  <label>
+                    Palavra-passe
+                    <input value={password} onChange={(event) => setPassword(event.target.value)} type="password" placeholder="Digite sua senha" autoComplete={isRegister ? 'new-password' : 'current-password'} required />
+                  </label>
+                  <label className={styles.rememberRow}>
+                    <input type="checkbox" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
+                    Lembrar-me
+                  </label>
+                </>
+              ) : null}
 
               <button className={styles.submitButton} type="submit" disabled={isLoading}>
-                {isLoading ? 'Conectando...' : isRegister ? 'Criar conta gratis' : 'Conecte-se'}
+                {isLoading ? 'Processando...' : isRecover ? 'Enviar recuperacao' : isVerify ? 'Verificar e-mail' : isRegister ? 'Criar conta gratis' : 'Conecte-se'}
               </button>
             </form>
           ) : null}
@@ -237,6 +297,3 @@ export default function AuthPage() {
     </main>
   );
 }
-
-
-

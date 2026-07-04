@@ -10,21 +10,35 @@ const navItems = [
   { href: '/app/image', label: 'Imagem IA', icon: '🎨' },
   { href: '/app/video', label: 'Vídeo IA', icon: '🎬' },
   { href: '/app/avatar', label: 'Avatar IA', icon: '🤖' },
-  { href: '/app/models', label: 'Apps IA', icon: '📦' },
+  { href: '/app/voice', label: 'Voz IA', icon: '◍' },
+  { href: '/app/music', label: 'Música IA', icon: '♫' },
+  { href: '/app/prompt', label: 'Prompt Studio', icon: '✎' },
+  { href: '/app/models', label: 'Modelos IA', icon: '📦' },
+  { href: '/app/marketplace', label: 'Marketplace', icon: '▣' },
   { href: '/app/community', label: 'Comunidade', icon: '🌎' },
   { href: '/app/vip', label: 'VIP', icon: '💎' },
   { href: '/app/profile', label: 'Perfil', icon: '👤' },
+  { href: '/app/sessions', label: 'Sessões', icon: '◉' },
+  { href: '/app/security', label: 'Segurança', icon: '◇' },
   { href: '/app/settings', label: 'Configurações', icon: '⚙️' }
 ];
 
 const createItems = [
-  { href: '/app/image', title: 'Criar imagem', detail: 'Texto para imagem, imagem para imagem e produto.' },
-  { href: '/app/video', title: 'Criar video', detail: 'Image-to-video, text-to-video e movimento cinematico.' },
-  { href: '/app/avatar', title: 'Criar avatar', detail: 'Talking avatar, streaming e apresentador IA.' },
-  { href: '/app/models', title: 'Explorar modelos', detail: 'Flux, Kling, Wan, Veo e modelos futuros.' }
+  { href: '/app/image', title: 'Criar imagem', detail: 'Text to image, image to image, inpainting e upscaler.' },
+  { href: '/app/video', title: 'Criar video', detail: 'Text to video, image to video, camera e motion brush.' },
+  { href: '/app/avatar', title: 'Criar avatar', detail: 'Avatar, talking avatar, influencer e presenter.' },
+  { href: '/app/voice', title: 'Criar voz', detail: 'Text to speech, clone, changer, dub e translator.' },
+  { href: '/app/music', title: 'Criar musica', detail: 'Musica, trilhas, letras e efeitos sonoros.' },
+  { href: '/app/prompt', title: 'Criar prompt', detail: 'Builder, templates, biblioteca, negativo e historico.' },
+  { href: '/app/models', title: 'Explorar modelos', detail: 'Flux, Kling, Wan, Veo e modelos futuros.' },
+  { href: '/app/marketplace', title: 'Abrir marketplace', detail: 'LoRAs, checkpoints, styles, templates, prompts e assets.' },
+  { href: '/app/community', title: 'Abrir comunidade', detail: 'Feed, perfis publicos, curtidas e comentarios.' },
+  { href: '/app/credits', title: 'Comprar creditos', detail: 'Planos, pagamentos, assinaturas e cupons.' },
+  { href: '/app/developers', title: 'API publica', detail: 'REST, SDK, webhooks, API keys e playground.' },
+  { href: '/app/apps', title: 'Abrir aplicativos', detail: 'Image, Video, Voice, Music, Avatar, Agent e Chat Apps.' }
 ];
 
-const publicPreviewPaths = ['/app', '/app/image'];
+const publicPreviewPaths = ['/app', '/app/image', '/app/video', '/app/avatar', '/app/voice', '/app/music', '/app/prompt', '/app/models', '/app/marketplace', '/app/community', '/app/credits', '/app/plans', '/app/billing', '/app/admin', '/app/developers', '/app/apps'];
 
 const notifications = [
   'Seu backend Replicate esta pronto para receber novas predictions.',
@@ -144,7 +158,7 @@ export default function AppShell({ children }) {
   <div className="appSearchBar">
     <input
       type="text"
-      placeholder="Pesquisar modelos, vídeos, imagens..."
+      placeholder="Pesquisar modelos, videos, imagens, voz e musica..."
     />
   </div>
 
@@ -206,5 +220,14 @@ export default function AppShell({ children }) {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
 
 

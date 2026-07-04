@@ -21,6 +21,7 @@ services:
       NEXT_PUBLIC_SUPPORT_URL: https://support.popiplug.com
       NEXT_PUBLIC_CDN_URL: https://cdn.popiplug.com
       NEXT_PUBLIC_STORAGE_URL: https://storage.popiplug.com
+      NEXT_IMAGE_CACHE_TTL_SECONDS: 2678400
       BACKEND_URL: http://popiplug-backend:4000/api
     expose:
       - "3000"
@@ -40,6 +41,20 @@ services:
       APP_ORIGIN: https://ai.popiplug.com
       SITE_ORIGIN: https://popiplug.com
       CORS_ORIGIN: https://ai.popiplug.com,https://popiplug.com,https://www.popiplug.com
+      REDIS_URL: redis://redis:6379
+      CACHE_TTL_SECONDS: 300
+      AI_PLAN_CACHE_TTL_SECONDS: 600
+      COMPRESSION_THRESHOLD_BYTES: 1024
+      STORAGE_CACHE_MAX_AGE: 7d
+      STREAM_INTERVAL_MS: 5000
+      RATE_LIMIT_WINDOW_MS: 900000
+      RATE_LIMIT_MAX: 600
+      AUTH_RATE_LIMIT_WINDOW_MS: 900000
+      AUTH_RATE_LIMIT_MAX: 40
+      AI_RATE_LIMIT_WINDOW_MS: 60000
+      AI_RATE_LIMIT_MAX: 60
+      AUDIT_LOG_MEMORY_LIMIT: 500
+      SECURITY_SCAN_MAX_CHARS: 16000
     volumes:
       - ./storage:/app/storage
     expose:
@@ -56,6 +71,154 @@ services:
       retries: 5
       start_period: 20s
 
+  media-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-media-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/production-worker.js"]
+    env_file:
+      - .env
+    environment:
+      WORKER_TYPE: media
+      MEDIA_WORKERS_ENABLED: ${MEDIA_WORKERS_ENABLED:-true}
+      MEDIA_WORKER_CONCURRENCY: ${MEDIA_WORKER_CONCURRENCY:-1}
+      MEDIA_WORKER_TYPES: ${MEDIA_WORKER_TYPES:-media,image,video,audio,document}
+      WORKER_HEALTHCHECK_ENABLED: ${WORKER_HEALTHCHECK_ENABLED:-true}
+      WORKER_HEALTHCHECK_INTERVAL_SECONDS: ${WORKER_HEALTHCHECK_INTERVAL_SECONDS:-30}
+      REDIS_URL: redis://redis:6379
+      FFMPEG_PATH: ${FFMPEG_PATH:-ffmpeg}
+      FFPROBE_PATH: ${FFPROBE_PATH:-ffprobe}
+      PDF_RENDERER_PATH: ${PDF_RENDERER_PATH:-pdftoppm}
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  image-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-image-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/production-worker.js"]
+    env_file:
+      - .env
+    environment:
+      WORKER_TYPE: image
+      MEDIA_WORKERS_ENABLED: ${MEDIA_WORKERS_ENABLED:-true}
+      REDIS_URL: redis://redis:6379
+      FFMPEG_PATH: ${FFMPEG_PATH:-ffmpeg}
+      FFPROBE_PATH: ${FFPROBE_PATH:-ffprobe}
+      PDF_RENDERER_PATH: ${PDF_RENDERER_PATH:-pdftoppm}
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  video-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-video-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/production-worker.js"]
+    env_file:
+      - .env
+    environment:
+      WORKER_TYPE: video
+      MEDIA_WORKERS_ENABLED: ${MEDIA_WORKERS_ENABLED:-true}
+      REDIS_URL: redis://redis:6379
+      FFMPEG_PATH: ${FFMPEG_PATH:-ffmpeg}
+      FFPROBE_PATH: ${FFPROBE_PATH:-ffprobe}
+      PDF_RENDERER_PATH: ${PDF_RENDERER_PATH:-pdftoppm}
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  audio-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-audio-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/production-worker.js"]
+    env_file:
+      - .env
+    environment:
+      WORKER_TYPE: audio
+      MEDIA_WORKERS_ENABLED: ${MEDIA_WORKERS_ENABLED:-true}
+      REDIS_URL: redis://redis:6379
+      FFMPEG_PATH: ${FFMPEG_PATH:-ffmpeg}
+      FFPROBE_PATH: ${FFPROBE_PATH:-ffprobe}
+      PDF_RENDERER_PATH: ${PDF_RENDERER_PATH:-pdftoppm}
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  document-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-document-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/production-worker.js"]
+    env_file:
+      - .env
+    environment:
+      WORKER_TYPE: document
+      MEDIA_WORKERS_ENABLED: ${MEDIA_WORKERS_ENABLED:-true}
+      REDIS_URL: redis://redis:6379
+      FFMPEG_PATH: ${FFMPEG_PATH:-ffmpeg}
+      FFPROBE_PATH: ${FFPROBE_PATH:-ffprobe}
+      PDF_RENDERER_PATH: ${PDF_RENDERER_PATH:-pdftoppm}
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
   redis:
     image: redis:7-alpine
     container_name: popiplug-redis
@@ -86,3 +249,5 @@ services:
 
 volumes:
   postgres_data:
+
+

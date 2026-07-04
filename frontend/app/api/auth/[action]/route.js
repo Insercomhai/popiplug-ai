@@ -52,7 +52,7 @@ function fallbackAuth(action, rawBody) {
 async function forwardAuth(request, context, method) {
   const params = await context.params;
   const action = params?.action;
-  const allowed = new Set(['login', 'register', 'me']);
+  const allowed = new Set(['login', 'register', 'me', 'logout', 'profile', 'sessions', 'password/forgot', 'password/reset', 'email/send-verification', 'email/verify', 'security/change-password', 'oauth/google', 'oauth/facebook', 'oauth/apple', 'oauth/github']);
 
   if (!allowed.has(action)) {
     return Response.json({ error: 'auth_route_not_found' }, { status: 404 });
@@ -88,3 +88,4 @@ export async function POST(request, context) {
 export async function GET(request, context) {
   return forwardAuth(request, context, 'GET');
 }
+

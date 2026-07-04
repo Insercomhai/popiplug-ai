@@ -1,5 +1,5 @@
-import AppSectionPage from '../../../components/AppSectionPage';
+import MediaStudio from '../../../components/MediaStudio';
 
 export default function AppVideoPage() {
-  return <AppSectionPage type="video" />;
+  return <MediaStudio type="video" />;
 }

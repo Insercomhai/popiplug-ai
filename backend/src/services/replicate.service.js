@@ -1,4 +1,6 @@
+import { executeAiRouter } from './ai-router.service.js';
 import { prisma } from '../db/prisma.js';
+import { confirmReservedCredits, refundReservedCredits } from './credits.service.js';
 
 const REPLICATE_API_URL = 'https://api.replicate.com/v1';
 
@@ -227,6 +229,18 @@ async function syncPredictionRecord({ prediction, providerPrediction, modelKey }
         output
       }
     });
+
+    const creditCost = Number(job.input?.creditCost || 0);
+    if (prediction.userId && creditCost > 0) {
+      await confirmReservedCredits({
+        userId: prediction.userId,
+        amount: creditCost,
+        tool: job.type,
+        jobId: job.id,
+        reason: 'render_completed_charged',
+        metadata: { provider: 'replicate', predictionId: providerPrediction.id }
+      }).catch(() => null);
+    }
   }
 
   if (prediction.jobId && ['failed', 'canceled'].includes(status)) {
@@ -237,6 +251,18 @@ async function syncPredictionRecord({ prediction, providerPrediction, modelKey }
         error: error || `Replicate prediction ${status}`
       }
     });
+
+    const creditCost = Number(job.input?.creditCost || 0);
+    if (prediction.userId && creditCost > 0) {
+      await refundReservedCredits({
+        userId: prediction.userId,
+        amount: creditCost,
+        tool: job.type,
+        jobId: job.id,
+        reason: 'render_failed_refund',
+        metadata: { provider: 'replicate', predictionId: providerPrediction.id, status }
+      }).catch(() => null);
+    }
   }
 
   if (status === 'succeeded') {
@@ -384,13 +410,14 @@ export function getReplicateModels() {
 }
 
 export async function runFluxSchnell(payload = {}) {
-  return createPrediction('flux', payload);
+  return executeAiRouter('image', 'text-to-image', payload, { userId: payload.userId || null, source: 'legacy_replicate_flux', preferredProvider: 'replicate-flux', preferredModel: payload.model || 'flux' });
 }
 
 export async function runKling(payload = {}) {
-  return createPrediction('kling', payload);
+  return executeAiRouter('video', payload.image ? 'image-to-video' : 'text-to-video', payload, { userId: payload.userId || null, source: 'legacy_replicate_kling', preferredProvider: 'replicate-kling', preferredModel: payload.model || 'kling' });
 }
 
 export async function runWanVideo(payload = {}) {
-  return createPrediction('wan', payload);
+  return executeAiRouter('video', 'image-to-video', payload, { userId: payload.userId || null, source: 'legacy_replicate_wan', preferredProvider: 'replicate-wan', preferredModel: payload.model || 'wan' });
 }
+

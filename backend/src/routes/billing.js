@@ -1,24 +1,36 @@
 import { Router } from 'express';
-import { publicUser, requireAuth } from '../middleware/auth.js';
+import { publicUser, requireAdmin, requireAuth } from '../middleware/auth.js';
 import { prisma } from '../db/prisma.js';
-import { TOOL_CREDIT_COSTS, addCredits } from '../services/credits.service.js';
+import { TOOL_CREDIT_COSTS, addCredits, getCreditAccount, refundReservedCredits } from '../services/credits.service.js';
+import { cancelStripeSubscription, createStripeCheckout, getBillingHistory, listCreditPackages, listPlans, processStripeWebhook } from '../services/billing.service.js';
 
 const router = Router();
 
-const plans = [
-  { id: 'free', name: 'Free', price: 0, credits: 50 },
-  { id: 'pro', name: 'Pro', price: 21, credits: 2000, unlimitedMode: true },
-  { id: 'max', name: 'Max', price: 41, credits: 4000, unlimitedMode: true },
-  { id: 'business', name: 'Business', price: 174, credits: 12000, unlimitedMode: true },
-  { id: 'enterprise', name: 'Enterprise', price: null, credits: null, contactSales: true }
-];
-
-router.get('/plans', (req, res) => {
-  res.json({ data: plans });
+router.get('/plans', async (req, res, next) => {
+  try {
+    const data = await listPlans();
+    res.json({ data, packages: listCreditPackages() });
+  } catch (error) {
+    next(error);
+  }
 });
 
-router.get('/account', requireAuth, (req, res) => {
-  res.json({ user: publicUser(req.user), plans });
+router.get('/account', requireAuth, async (req, res, next) => {
+  try {
+    const credits = await getCreditAccount(req.user.id);
+    const plans = await listPlans();
+    res.json({ user: publicUser(req.user), credits, plans, packages: listCreditPackages() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/credits', requireAuth, async (req, res, next) => {
+  try {
+    res.json({ credits: await getCreditAccount(req.user.id) });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get('/credits/costs', (req, res) => {
@@ -39,6 +51,76 @@ router.get('/credits/history', requireAuth, async (req, res, next) => {
   }
 });
 
+router.get('/history', requireAuth, async (req, res, next) => {
+  try {
+    res.json(await getBillingHistory(req.user.id));
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/checkout', requireAuth, async (req, res, next) => {
+  try {
+    const mode = req.body.mode === 'subscription' ? 'subscription' : 'payment';
+    const checkout = await createStripeCheckout({
+      user: req.user,
+      mode,
+      planCode: req.body.planCode,
+      packageCode: req.body.packageCode
+    });
+    res.status(201).json(checkout);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/confirm', requireAuth, async (req, res, next) => {
+  try {
+    const payment = await prisma.payment.findFirst({
+      where: { userId: req.user.id, providerPaymentId: req.body.providerPaymentId }
+    });
+    if (!payment) return res.status(404).json({ error: 'not_found', message: 'Pagamento nao encontrado.' });
+    res.json({ payment });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/subscription/cancel', requireAuth, async (req, res, next) => {
+  try {
+    const subscription = await cancelStripeSubscription({ userId: req.user.id, subscriptionId: req.body.subscriptionId });
+    res.json({ subscription });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/subscription/change', requireAuth, async (req, res, next) => {
+  try {
+    const checkout = await createStripeCheckout({ user: req.user, mode: 'subscription', planCode: req.body.planCode });
+    res.status(201).json(checkout);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/webhooks/stripe', async (req, res, next) => {
+  try {
+    const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : req.rawBody || JSON.stringify(req.body || {});
+    const result = await processStripeWebhook(rawBody, req.headers['stripe-signature']);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/webhooks/paypal', async (req, res) => {
+  res.status(501).json({
+    error: 'paypal_webhook_not_enabled',
+    message: 'PayPal preparado para arquitetura, mas exige validacao pelo PAYPAL_WEBHOOK_ID antes de processar eventos.'
+  });
+});
+
 router.post('/credits/topup', requireAuth, async (req, res, next) => {
   try {
     if (req.user.plan !== 'enterprise') {
@@ -53,6 +135,63 @@ router.post('/credits/topup', requireAuth, async (req, res, next) => {
     });
 
     res.json({ user: publicUser(result.user), ledger: result.ledger });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/admin/payments', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const payments = await prisma.payment.findMany({ orderBy: { createdAt: 'desc' }, take: 100, include: { user: true } });
+    res.json({ payments });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/admin/coupons', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: 'desc' }, take: 100 });
+    res.json({ coupons });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/admin/coupons', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const coupon = await prisma.coupon.create({
+      data: {
+        code: String(req.body.code || '').trim().toUpperCase(),
+        type: req.body.type || 'credits',
+        value: Number(req.body.value || 0),
+        credits: Number(req.body.credits || 0),
+        maxRedemptions: req.body.maxRedemptions ? Number(req.body.maxRedemptions) : null,
+        expiresAt: req.body.expiresAt ? new Date(req.body.expiresAt) : null,
+        metadata: req.body.metadata || {}
+      }
+    });
+    res.status(201).json({ coupon });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/admin/refund', requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const result = await addCredits({
+      userId: req.body.userId,
+      amount: req.body.credits,
+      reason: 'admin_manual_refund',
+      metadata: { adminUserId: req.user.id, paymentId: req.body.paymentId || null, note: req.body.note || null }
+    });
+    await refundReservedCredits({
+      userId: req.body.userId,
+      amount: req.body.releaseReserved || 1,
+      reason: 'admin_release_reserved',
+      metadata: { adminUserId: req.user.id }
+    }).catch(() => null);
+    res.json({ refund: result });
   } catch (error) {
     next(error);
   }
