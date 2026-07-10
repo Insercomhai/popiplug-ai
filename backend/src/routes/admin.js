@@ -7,6 +7,8 @@ import { getQueueStats } from '../services/queue.service.js';
 import { getWorkerHealth } from '../services/worker-health.service.js';
 import { pollProviderAsyncJob } from '../services/provider-async.service.js';
 import { moderateMarketplaceItem } from '../services/marketplace.service.js';
+import { adminListWorkflows } from '../services/workflow.service.js';
+import { cancelWorkflowRun, retryWorkflowRun } from '../services/workflow-engine.service.js';
 import { adjustUserCredits, getAdminAnalytics, getAdminOverview, listSettings, logAdminAction, publicAdminUser, requireAdminPermission, upsertSetting } from '../services/admin.service.js';
 import { createAnnouncement, retryFailedEmails, sendAdminNotification } from '../services/notification.service.js';
 
@@ -152,6 +154,28 @@ router.put('/ai/models/:id', requireAdminPermission('models.update'), async (req
   } catch (error) { next(error); }
 });
 
+
+router.get('/workflows', requireAdminPermission('workflows.read'), async (req, res, next) => {
+  try {
+    res.json(await adminListWorkflows({ query: req.query }));
+  } catch (error) { next(error); }
+});
+
+router.post('/workflows/runs/:runId/retry', requireAdminPermission('workflows.update'), async (req, res, next) => {
+  try {
+    const run = await retryWorkflowRun(req.params.runId, { user: req.user, admin: true });
+    await logAdminAction(req, { actionType: 'admin.workflow.run.retry', targetType: 'workflow_run', targetId: req.params.runId });
+    res.status(202).json({ run });
+  } catch (error) { next(error); }
+});
+
+router.post('/workflows/runs/:runId/cancel', requireAdminPermission('workflows.update'), async (req, res, next) => {
+  try {
+    const run = await cancelWorkflowRun(req.params.runId, { user: req.user, admin: true });
+    await logAdminAction(req, { actionType: 'admin.workflow.run.cancel', targetType: 'workflow_run', targetId: req.params.runId });
+    res.json({ run });
+  } catch (error) { next(error); }
+});
 router.get('/marketplace/items', requireAdminPermission('marketplace.read'), async (req, res, next) => {
   try {
     res.json({ items: await prisma.marketplaceItem.findMany({ include: { owner: true, category: true, reports: true, purchases: true }, orderBy: { createdAt: 'desc' }, ...paginate(req) }) });
@@ -430,6 +454,8 @@ router.get('/failures', requireAdminPermission('logs.read'), async (req, res, ne
 });
 
 export default router;
+
+
 
 
 

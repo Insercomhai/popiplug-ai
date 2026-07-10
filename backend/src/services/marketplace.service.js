@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { prisma } from '../db/prisma.js';
+import { applyWorkspaceMetadata, assertSameWorkspace, auditOrganizationAction, workspaceWhere } from './organization-enforcement.service.js';
 
 export const MARKETPLACE_CATEGORIES = [
   ['image-prompts', 'Image Prompts'],
@@ -85,7 +86,7 @@ export async function getMarketplaceItem(idOrSlug, userId = null) {
   return item;
 }
 
-export async function createMarketplaceItem({ userId, body }) {
+export async function createMarketplaceItem({ userId, body, workspace = null }) {
   const config = marketplaceConfig();
   if (!config.userUploadsEnabled) throw Object.assign(new Error('Uploads de usuarios estao desativados.'), { statusCode: 403 });
   await ensureMarketplaceCategories();
@@ -114,7 +115,7 @@ export async function createMarketplaceItem({ userId, body }) {
         commissionPercent: config.commissionPercent,
         previewUrls: body.previewUrls || [],
         tags: body.tags || [],
-        metadata: body.metadata || {},
+        metadata: applyWorkspaceMetadata({ metadata: body.metadata || {} }, workspace || body.workspace || { type: 'personal', userId, id: userId }).metadata,
         approvedAt: status === 'approved' ? new Date() : null,
         publishedAt: status === 'approved' ? new Date() : null
       }
@@ -123,16 +124,19 @@ export async function createMarketplaceItem({ userId, body }) {
     for (const file of files) {
       await tx.assetFile.create({ data: { itemId: item.id, versionId: version.id, ownerId: userId, fileName: file.fileName || file.name, storageKey: file.storageKey || `marketplace/${item.id}/${file.fileName || file.name}`, mimeType: file.mimeType, sizeBytes: file.sizeBytes, visibility: 'private', checksum: file.checksum || null, metadata: file.metadata || {} } });
     }
-    await tx.securityLog.create({ data: { userId, action: 'marketplace.item.created', metadata: { itemId: item.id, status } } }).catch(() => null);
-    return tx.marketplaceItem.findUnique({ where: { id: item.id }, include: { category: true, files: true, versions: true } });
+    await tx.securityLog.create({ data: { userId, action: 'marketplace.item.created', metadata: { itemId: item.id, status, workspace: workspace || null } } }).catch(() => null);
+    const full = await tx.marketplaceItem.findUnique({ where: { id: item.id }, include: { category: true, files: true, versions: true } });
+    await auditOrganizationAction({ workspace, user: { id: userId }, action: 'marketplace.item.created', targetType: 'marketplace_item', targetId: item.id, metadata: { status } }).catch(() => null);
+    return full;
   });
 }
 
-export async function updateMarketplaceItem({ userId, itemId, body, isAdmin = false }) {
+export async function updateMarketplaceItem({ userId, itemId, body, isAdmin = false, workspace = null }) {
   const existing = await prisma.marketplaceItem.findUnique({ where: { id: itemId } });
   if (!existing) throw Object.assign(new Error('Item nao encontrado.'), { statusCode: 404 });
-  if (!isAdmin && existing.ownerId !== userId) throw Object.assign(new Error('Sem permissao.'), { statusCode: 403 });
-  return prisma.marketplaceItem.update({ where: { id: itemId }, data: { title: body.title ?? existing.title, summary: body.summary ?? existing.summary, description: body.description ?? existing.description, priceCredits: body.priceCredits === undefined ? existing.priceCredits : Math.max(0, Number(body.priceCredits)), previewUrls: body.previewUrls ?? existing.previewUrls, tags: body.tags ?? existing.tags, metadata: body.metadata ?? existing.metadata } });
+  if (!isAdmin && existing.ownerId !== userId && (!workspace || !assertSameWorkspace(existing, workspace))) throw Object.assign(new Error('Sem permissao.'), { statusCode: 403 });
+  if (workspace && !assertSameWorkspace(existing, workspace)) throw Object.assign(new Error('Item fora do workspace ativo.'), { statusCode: 404, code: 'workspace_scope_mismatch' });
+  return prisma.marketplaceItem.update({ where: { id: itemId }, data: { title: body.title ?? existing.title, summary: body.summary ?? existing.summary, description: body.description ?? existing.description, priceCredits: body.priceCredits === undefined ? existing.priceCredits : Math.max(0, Number(body.priceCredits)), previewUrls: body.previewUrls ?? existing.previewUrls, tags: body.tags ?? existing.tags, metadata: body.metadata === undefined ? existing.metadata : applyWorkspaceMetadata({ metadata: body.metadata || {} }, workspace || { type: 'personal', userId, id: userId }).metadata } });
 }
 
 export async function purchaseMarketplaceItem({ userId, itemId }) {

@@ -4,7 +4,7 @@ import { getAiProviderManager } from '../providers/index.js';
 export const ADMIN_ROLES = [
   { code: 'owner', name: 'Owner', permissions: ['*'] },
   { code: 'super_admin', name: 'Super Admin', permissions: ['*'] },
-  { code: 'admin', name: 'Admin', permissions: ['overview.read', 'users.*', 'credits.*', 'payments.read', 'subscriptions.read', 'ai.*', 'marketplace.*', 'community.*', 'reports.*', 'logs.read', 'audit.read', 'analytics.read', 'health.read', 'settings.read'] },
+  { code: 'admin', name: 'Admin', permissions: ['overview.read', 'users.*', 'credits.*', 'payments.read', 'subscriptions.read', 'ai.*', 'marketplace.*', 'workflows.*', 'community.*', 'reports.*', 'logs.read', 'audit.read', 'analytics.read', 'health.read', 'settings.read'] },
   { code: 'moderator', name: 'Moderator', permissions: ['overview.read', 'marketplace.moderate', 'community.moderate', 'reports.*', 'logs.read'] },
   { code: 'support', name: 'Support', permissions: ['overview.read', 'users.read', 'sessions.read', 'devices.read', 'logs.read', 'audit.read'] },
   { code: 'finance', name: 'Finance', permissions: ['overview.read', 'payments.read', 'subscriptions.read', 'credits.*', 'analytics.read'] },
@@ -202,3 +202,4 @@ export function publicAdminUser(admin) {
     user: admin.user ? { id: admin.user.id, email: admin.user.email, name: admin.user.name } : undefined
   };
 }
+

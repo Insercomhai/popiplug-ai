@@ -1,14 +1,17 @@
 import { runMediaProcessingWorker } from './media-processing-worker.js';
 
-export async function runrunVideoExtractionWorker({ once = false } = {}) {
-  return runMediaProcessingWorker({ name: 'native-video-extraction', once });
+export async function runVideoExtractionWorker({ once = false } = {}) {
+  return runMediaProcessingWorker({
+    name: 'native-video-extraction',
+    once,
+  });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  runrunVideoExtractionWorker().catch((error) => {
+  runVideoExtractionWorker().catch((error) => {
     console.error(error);
     process.exit(1);
   });
 }
 
-export default runrunVideoExtractionWorker;
+export default runVideoExtractionWorker;

@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { prisma } from '../db/prisma.js';
 import { optionalAuth, requireAdmin, requireAuth } from '../middleware/auth.js';
+import { workspaceContext } from '../middleware/workspace-context.middleware.js';
+import { workspaceWhere } from '../services/organization-enforcement.service.js';
 import { createMarketplaceItem, downloadMarketplaceItem, ensureMarketplaceCategories, favoriteMarketplaceItem, getMarketplaceItem, listMarketplaceItems, moderateMarketplaceItem, purchaseMarketplaceItem, reportMarketplaceItem, reviewMarketplaceItem, updateMarketplaceItem } from '../services/marketplace.service.js';
 
 const router = Router();
@@ -13,16 +15,16 @@ router.get('/items/:id', optionalAuth, async (req, res, next) => {
   try { res.json({ item: await getMarketplaceItem(req.params.id, req.user?.id || null) }); } catch (error) { next(error); }
 });
 
-router.post('/items', requireAuth, async (req, res, next) => {
-  try { res.status(201).json({ item: await createMarketplaceItem({ userId: req.user.id, body: req.body }) }); } catch (error) { next(error); }
+router.post('/items', requireAuth, workspaceContext({ required: 'marketplace.publish', optional: false }), async (req, res, next) => {
+  try { res.status(201).json({ item: await createMarketplaceItem({ userId: req.user.id, body: req.body, workspace: req.workspace }) }); } catch (error) { next(error); }
 });
 
-router.put('/items/:id', requireAuth, async (req, res, next) => {
-  try { res.json({ item: await updateMarketplaceItem({ userId: req.user.id, itemId: req.params.id, body: req.body }) }); } catch (error) { next(error); }
+router.put('/items/:id', requireAuth, workspaceContext({ required: 'marketplace.write', optional: false }), async (req, res, next) => {
+  try { res.json({ item: await updateMarketplaceItem({ userId: req.user.id, itemId: req.params.id, body: req.body, workspace: req.workspace }) }); } catch (error) { next(error); }
 });
 
-router.delete('/items/:id', requireAuth, async (req, res, next) => {
-  try { res.json({ item: await updateMarketplaceItem({ userId: req.user.id, itemId: req.params.id, body: { metadata: { deletedByOwner: true } } }).then(() => prisma.marketplaceItem.update({ where: { id: req.params.id }, data: { status: 'removed' } })) }); } catch (error) { next(error); }
+router.delete('/items/:id', requireAuth, workspaceContext({ required: 'marketplace.write', optional: false }), async (req, res, next) => {
+  try { res.json({ item: await updateMarketplaceItem({ userId: req.user.id, itemId: req.params.id, body: { metadata: { deletedByOwner: true } }, workspace: req.workspace }).then(() => prisma.marketplaceItem.update({ where: { id: req.params.id }, data: { status: 'removed' } })) }); } catch (error) { next(error); }
 });
 
 router.post('/items/:id/purchase', requireAuth, async (req, res, next) => {
@@ -58,8 +60,8 @@ router.get('/creator/:id', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-router.get('/my-items', requireAuth, async (req, res, next) => {
-  try { res.json({ items: await prisma.marketplaceItem.findMany({ where: { ownerId: req.user.id }, include: { category: true, purchases: true, downloads: true }, orderBy: { createdAt: 'desc' } }) }); } catch (error) { next(error); }
+router.get('/my-items', requireAuth, workspaceContext({ optional: false }), async (req, res, next) => {
+  try { res.json({ items: await prisma.marketplaceItem.findMany({ where: workspaceWhere(req.workspace), include: { category: true, purchases: true, downloads: true }, orderBy: { createdAt: 'desc' } }) }); } catch (error) { next(error); }
 });
 
 router.get('/my-purchases', requireAuth, async (req, res, next) => {
@@ -83,3 +85,4 @@ router.get('/admin/reports', requireAuth, requireAdmin, async (req, res, next) =
 });
 
 export default router;
+

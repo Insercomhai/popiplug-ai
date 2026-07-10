@@ -1,3 +1,3 @@
-import AppDashboardPage from '../app/page';
+import CreatorStudio from '../../components/CreatorStudio';
 
-export default AppDashboardPage;
+export default function DashboardPage() { return <CreatorStudio mode="dashboard" />; }

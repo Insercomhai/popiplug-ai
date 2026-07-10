@@ -1,14 +1,17 @@
 import { runMediaProcessingWorker } from './media-processing-worker.js';
 
-export async function runrunPdfRenderingWorker({ once = false } = {}) {
-  return runMediaProcessingWorker({ name: 'native-pdf-rendering', once });
+export async function runPdfRenderingWorker({ once = false } = {}) {
+  return runMediaProcessingWorker({
+    name: 'native-pdf-rendering',
+    once,
+  });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  runrunPdfRenderingWorker().catch((error) => {
+  runPdfRenderingWorker().catch((error) => {
     console.error(error);
     process.exit(1);
   });
 }
 
-export default runrunPdfRenderingWorker;
+export default runPdfRenderingWorker;

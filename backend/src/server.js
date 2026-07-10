@@ -23,11 +23,22 @@ import publicApiRouter from './routes/public-api.js';
 import streamRouter from './routes/stream.js';
 import securityRouter from './routes/security.js';
 import marketplaceRouter from './routes/marketplace.js';
+import workflowsRouter from './routes/workflows.js';
+import organizationsRouter from './routes/organizations.js';
+import workspacesRouter from './routes/workspaces.js';
+import teamsRouter from './routes/teams.js';
+import invitationsRouter from './routes/invitations.js';
+import creatorRouter from './routes/creator.js';
+import promptsRouter from './routes/prompts.js';
+import stylesRouter from './routes/styles.js';
+import assetsRouter from './routes/assets.js';
+import assistantRouter from './routes/assistant.js';
 import adminRouter from './routes/admin.js';
 import analyticsRouter from './routes/analytics.js';
 import developerRouter from './routes/developer.js';
 import v1Router from './routes/v1.js';
 import { ensureStorage, storageDir } from './services/storage.service.js';
+import { startWorkflowScheduler } from './services/workflow-scheduler.service.js';
 import { antiBot, antiSpam, auditMiddleware, csrfProtection, globalRateLimit, securityHeaders, wafGuard, authRateLimit, aiRateLimit } from './middleware/security.js';
 import { analyticsPerformanceMiddleware } from './services/analytics.service.js';
 import { prisma } from './db/prisma.js';
@@ -103,6 +114,16 @@ app.use('/api/providers', aiRateLimit, providersRouter);
 app.use('/api/public', publicApiRouter);
 app.use('/api/security', securityRouter);
 app.use('/api/marketplace', marketplaceRouter);
+app.use('/api/workflows', workflowsRouter);
+app.use('/api/organizations', organizationsRouter);
+app.use('/api/workspaces', workspacesRouter);
+app.use('/api/teams', teamsRouter);
+app.use('/api/invitations', invitationsRouter);
+app.use('/api/creator', creatorRouter);
+app.use('/api/prompts', promptsRouter);
+app.use('/api/styles', stylesRouter);
+app.use('/api/assets', assetsRouter);
+app.use('/api/assistant', aiRateLimit, assistantRouter);
 app.use('/api/admin', authRateLimit, adminRouter);
 app.use('/api/analytics', analyticsRouter);
 app.use('/api/developer', authRateLimit, developerRouter);
@@ -125,10 +146,13 @@ app.use((error, req, res, next) => {
 });
 
 await ensureStorage();
+startWorkflowScheduler();
 
 app.listen(port, '0.0.0.0', () => {
   console.log(`POPIPLUG backend running on port ${port}`);
 });
+
+
 
 
 

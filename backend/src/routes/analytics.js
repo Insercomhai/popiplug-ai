@@ -1,5 +1,6 @@
 import express from 'express';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
+import { workspaceContext } from '../middleware/workspace-context.middleware.js';
 import { requireAdminPermission } from '../services/admin.service.js';
 import {
   cleanupAnalyticsEvents,
@@ -24,7 +25,7 @@ function days(req, fallback = 30) {
   return Math.min(Math.max(Number(req.query.days || fallback), 1), 365);
 }
 
-const protectAnalytics = [requireAuth, requireAdminPermission('analytics.read')];
+const protectAnalytics = [requireAuth, requireAdminPermission('analytics.read'), workspaceContext({ optional: true })];
 
 router.get('/overview', protectAnalytics, async (req, res, next) => {
   try { res.json({ analytics: await getAnalyticsOverview(days(req)) }); } catch (error) { next(error); }
@@ -66,9 +67,9 @@ router.get('/health', protectAnalytics, async (req, res, next) => {
   try { res.json({ health: await getHealthMetrics() }); } catch (error) { next(error); }
 });
 
-router.post('/events', optionalAuth, async (req, res, next) => {
+router.post('/events', optionalAuth, workspaceContext({ optional: true }), async (req, res, next) => {
   try {
-    const result = await trackAnalyticsEvent({ req, eventType: req.body.eventType, category: req.body.category, metadata: req.body.metadata || {}, sessionId: req.body.sessionId || null });
+    const result = await trackAnalyticsEvent({ req, eventType: req.body.eventType, category: req.body.category, metadata: { ...(req.body.metadata || {}), workspace: req.workspace || null }, sessionId: req.body.sessionId || null });
     res.status(202).json({ accepted: true, skipped: Boolean(result.skipped) });
   } catch (error) { next(error); }
 });
@@ -86,3 +87,5 @@ router.post('/cleanup', protectAnalytics, async (req, res, next) => {
 });
 
 export default router;
+
+

@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { publicUser, requireAdmin, requireAuth } from '../middleware/auth.js';
+import { workspaceContext } from '../middleware/workspace-context.middleware.js';
+import { auditOrganizationAction } from '../services/organization-enforcement.service.js';
 import { prisma } from '../db/prisma.js';
 import { TOOL_CREDIT_COSTS, addCredits, getCreditAccount, refundReservedCredits } from '../services/credits.service.js';
 import { cancelStripeSubscription, createStripeCheckout, getBillingHistory, listCreditPackages, listPlans, processStripeWebhook } from '../services/billing.service.js';
@@ -15,19 +17,21 @@ router.get('/plans', async (req, res, next) => {
   }
 });
 
-router.get('/account', requireAuth, async (req, res, next) => {
+router.get('/account', requireAuth, workspaceContext({ optional: false }), async (req, res, next) => {
   try {
     const credits = await getCreditAccount(req.user.id);
     const plans = await listPlans();
-    res.json({ user: publicUser(req.user), credits, plans, packages: listCreditPackages() });
+    const organization = req.workspace?.organizationId ? await prisma.organization.findUnique({ where: { id: req.workspace.organizationId }, select: { id: true, name: true, credits: true, billing: true } }) : null;
+    res.json({ user: publicUser(req.user), credits, organizationCredits: organization, workspace: req.workspace, plans, packages: listCreditPackages() });
   } catch (error) {
     next(error);
   }
 });
 
-router.get('/credits', requireAuth, async (req, res, next) => {
+router.get('/credits', requireAuth, workspaceContext({ optional: false }), async (req, res, next) => {
   try {
-    res.json({ credits: await getCreditAccount(req.user.id) });
+    const organization = req.workspace?.organizationId ? await prisma.organization.findUnique({ where: { id: req.workspace.organizationId }, select: { id: true, name: true, credits: true } }) : null;
+    res.json({ credits: await getCreditAccount(req.user.id), organizationCredits: organization, workspace: req.workspace });
   } catch (error) {
     next(error);
   }
@@ -121,7 +125,7 @@ router.post('/webhooks/paypal', async (req, res) => {
   });
 });
 
-router.post('/credits/topup', requireAuth, async (req, res, next) => {
+router.post('/credits/topup', requireAuth, workspaceContext({ required: 'billing.write', optional: false }), async (req, res, next) => {
   try {
     if (req.user.plan !== 'enterprise') {
       return res.status(403).json({ error: 'forbidden', message: 'Top-up manual permitido apenas para contas enterprise nesta etapa.' });
@@ -131,9 +135,10 @@ router.post('/credits/topup', requireAuth, async (req, res, next) => {
       userId: req.user.id,
       amount: req.body.amount,
       reason: 'enterprise_topup',
-      metadata: { source: 'billing_api' }
+      metadata: { source: 'billing_api', workspace: req.workspace || null }
     });
 
+    await auditOrganizationAction({ workspace: req.workspace, user: req.user, action: 'billing.credits.topup', targetType: 'credits', metadata: { amount: req.body.amount } }).catch(() => null);
     res.json({ user: publicUser(result.user), ledger: result.ledger });
   } catch (error) {
     next(error);

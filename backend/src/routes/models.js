@@ -1,5 +1,7 @@
 import { Router } from 'express';
-import { optionalAuth } from '../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../middleware/auth.js';
+import { workspaceContext } from '../middleware/workspace-context.middleware.js';
+import { auditOrganizationAction } from '../services/organization-enforcement.service.js';
 import { prisma } from '../db/prisma.js';
 import { getPredictionStatus } from '../services/replicate.service.js';
 import { executeAiRouter } from '../services/ai-router.service.js';
@@ -120,7 +122,7 @@ router.delete('/categories/:id', async (req, res, next) => {
   }
 });
 
-router.get('/predictions', optionalAuth, async (req, res, next) => {
+router.get('/predictions', optionalAuth, workspaceContext({ optional: true }), async (req, res, next) => {
   try {
     const where = req.user?.id
       ? { userId: req.user.id }
@@ -145,7 +147,7 @@ router.get('/predictions', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.get('/predictions/:id', optionalAuth, async (req, res, next) => {
+router.get('/predictions/:id', optionalAuth, workspaceContext({ optional: true }), async (req, res, next) => {
   try {
     const result = await getPredictionStatus(req.params.id);
 
@@ -162,9 +164,9 @@ router.get('/predictions/:id', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.post('/flux', optionalAuth, async (req, res, next) => {
+router.post('/flux', optionalAuth, workspaceContext({ optional: true }), async (req, res, next) => {
   try {
-    const result = await executeAiRouter('image', 'text-to-image', { ...req.body, userId: req.user?.id || null }, { userId: req.user?.id || null, source: 'models_flux', preferredProvider: req.body.provider || 'replicate-flux', preferredModel: req.body.model || 'flux' });
+    const result = await executeAiRouter('image', 'text-to-image', { ...req.body, userId: req.user?.id || null, workspace: req.workspace || null }, { userId: req.user?.id || null, workspace: req.workspace || null, source: 'models_flux', preferredProvider: req.body.provider || 'replicate-flux', preferredModel: req.body.model || 'flux' });
 
     modelResponse(res, result);
   } catch (error) {
@@ -172,9 +174,9 @@ router.post('/flux', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.post('/kling', optionalAuth, async (req, res, next) => {
+router.post('/kling', optionalAuth, workspaceContext({ optional: true }), async (req, res, next) => {
   try {
-    const result = await executeAiRouter('video', req.body.image ? 'image-to-video' : 'text-to-video', { ...req.body, userId: req.user?.id || null }, { userId: req.user?.id || null, source: 'models_kling', preferredProvider: req.body.provider || 'replicate-kling', preferredModel: req.body.model || 'kling' });
+    const result = await executeAiRouter('video', req.body.image ? 'image-to-video' : 'text-to-video', { ...req.body, userId: req.user?.id || null, workspace: req.workspace || null }, { userId: req.user?.id || null, workspace: req.workspace || null, source: 'models_kling', preferredProvider: req.body.provider || 'replicate-kling', preferredModel: req.body.model || 'kling' });
 
     modelResponse(res, result);
   } catch (error) {
@@ -182,9 +184,9 @@ router.post('/kling', optionalAuth, async (req, res, next) => {
   }
 });
 
-router.post('/wan', optionalAuth, async (req, res, next) => {
+router.post('/wan', optionalAuth, workspaceContext({ optional: true }), async (req, res, next) => {
   try {
-    const result = await executeAiRouter('video', 'image-to-video', { ...req.body, userId: req.user?.id || null }, { userId: req.user?.id || null, source: 'models_wan', preferredProvider: req.body.provider || 'replicate-wan', preferredModel: req.body.model || 'wan' });
+    const result = await executeAiRouter('video', 'image-to-video', { ...req.body, userId: req.user?.id || null, workspace: req.workspace || null }, { userId: req.user?.id || null, workspace: req.workspace || null, source: 'models_wan', preferredProvider: req.body.provider || 'replicate-wan', preferredModel: req.body.model || 'wan' });
 
     modelResponse(res, result);
   } catch (error) {
@@ -205,7 +207,7 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-router.post('/', async (req, res, next) => {
+router.post('/', requireAuth, workspaceContext({ required: 'models.write', optional: false }), async (req, res, next) => {
   try {
     const data = normalizeModelPayload(req.body);
     const model = await prisma.aiModel.create({
@@ -214,17 +216,19 @@ router.post('/', async (req, res, next) => {
         versions: req.body.version ? { create: [{ version: String(req.body.version), status: data.status }] } : undefined,
         pricing: req.body.pricing ? { create: Array.isArray(req.body.pricing) ? req.body.pricing : [req.body.pricing] } : undefined,
         parameters: req.body.parameters ? { create: req.body.parameters } : undefined,
+        metadata: { ...(data.metadata || {}), workspace: req.workspace || null },
         statusHistory: { create: [{ status: data.status, reason: 'initial registry status' }] }
       },
       include: modelInclude()
     });
+    await auditOrganizationAction({ workspace: req.workspace, user: req.user, action: 'model.created', targetType: 'ai_model', targetId: model.id }).catch(() => null);
     res.status(201).json({ model: serializeModel(model) });
   } catch (error) {
     next(error);
   }
 });
 
-router.put('/:id', async (req, res, next) => {
+router.put('/:id', requireAuth, workspaceContext({ required: 'models.write', optional: false }), async (req, res, next) => {
   try {
     const current = await prisma.aiModel.findFirst({ where: { OR: [{ id: req.params.id }, { slug: req.params.id }] } });
     if (!current) return res.status(404).json({ error: 'model_not_found' });
@@ -245,10 +249,11 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-router.delete('/:id', async (req, res, next) => {
+router.delete('/:id', requireAuth, workspaceContext({ required: 'models.write', optional: false }), async (req, res, next) => {
   try {
     const current = await prisma.aiModel.findFirst({ where: { OR: [{ id: req.params.id }, { slug: req.params.id }] } });
     if (!current) return res.status(404).json({ error: 'model_not_found' });
+    await auditOrganizationAction({ workspace: req.workspace, user: req.user, action: 'model.deleted', targetType: 'ai_model', targetId: current.id }).catch(() => null);
     await prisma.aiModel.delete({ where: { id: current.id } });
     res.status(204).end();
   } catch (error) {
@@ -257,5 +262,6 @@ router.delete('/:id', async (req, res, next) => {
 });
 
 export default router;
+
 
 

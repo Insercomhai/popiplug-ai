@@ -1,5 +1,6 @@
 param(
-  [string]$ProjectPath = "C:\apps\popiplug-ai"
+  [string]$ProjectPath = "C:\apps\popiplug-ai",
+  [switch]$SkipBackup
 )
 
 Set-StrictMode -Version Latest
@@ -20,6 +21,11 @@ if (!(Test-Path ".env")) {
   }
 }
 
-docker compose pull postgres redis nginx
-docker compose up -d --build
+if (!$SkipBackup -and (Test-Path ".\scripts\backup.ps1")) {
+  & ".\scripts\backup.ps1" -ProjectPath $ProjectPath
+}
+
+docker compose config --quiet
+docker compose pull popiplug-db redis
+docker compose up -d --build --remove-orphans
 docker compose ps

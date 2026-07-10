@@ -30,6 +30,9 @@ model User {
   assets       Asset[]
   jobs         Job[]
   projects     Project[]
+  workflows    Workflow[]
+  workflowPermissions WorkflowPermission[]
+  workflowRuns WorkflowRun[]
   predictions  Prediction[]
   creditLedger CreditLedger[]
   userCredits UserCredits?
@@ -148,6 +151,300 @@ model Job {
   @@index([status, priority, createdAt])
   @@index([userId, status, createdAt])
   @@index([idempotencyKey])
+}
+
+model Workflow {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title       String
+  slug        String
+  description String?
+  status      String   @default("draft")
+  visibility  String   @default("private")
+  category    String?
+  tags        Json?
+  metadata    Json?
+  currentVersionId String?
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  versions    WorkflowVersion[]
+  nodes       WorkflowNode[]
+  edges       WorkflowEdge[]
+  variables   WorkflowVariable[]
+  permissions WorkflowPermission[]
+  runs        WorkflowRun[]
+  logs        WorkflowLog[]
+  triggers    WorkflowTrigger[]
+  schedules   WorkflowSchedule[]
+  webhookTriggers WorkflowWebhookTrigger[]
+  runOutputs  WorkflowRunOutput[]
+  nodeOutputs WorkflowNodeOutput[]
+
+  @@unique([ownerId, slug])
+  @@index([ownerId, status, updatedAt])
+  @@index([visibility, status])
+  @@index([deletedAt])
+  @@map("workflows")
+}
+
+model WorkflowVersion {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  version     Int
+  title       String
+  description String?
+  status      String   @default("draft")
+  snapshot    Json
+  notes       String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  runs        WorkflowRun[]
+
+  @@unique([workflowId, version])
+  @@index([workflowId, createdAt])
+  @@map("workflow_versions")
+}
+
+model WorkflowNode {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  nodeKey     String
+  type        String
+  label       String
+  config      Json?
+  position    Json?
+  sortOrder   Int      @default(0)
+  disabled    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([workflowId, nodeKey])
+  @@index([workflowId, type])
+  @@map("workflow_nodes")
+}
+
+model WorkflowEdge {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  edgeKey     String
+  sourceNodeKey String
+  targetNodeKey String
+  sourceHandle String?
+  targetHandle String?
+  condition   Json?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@unique([workflowId, edgeKey])
+  @@index([workflowId, sourceNodeKey])
+  @@index([workflowId, targetNodeKey])
+  @@map("workflow_edges")
+}
+
+model WorkflowVariable {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  key         String
+  label       String?
+  type        String   @default("string")
+  defaultValue Json?
+  required    Boolean  @default(false)
+  secret      Boolean  @default(false)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([workflowId, key])
+  @@index([workflowId, secret])
+  @@map("workflow_variables")
+}
+
+model WorkflowTemplate {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String?
+  category    String?
+  tags        Json?
+  definition  Json
+  status      String   @default("published")
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, sortOrder])
+  @@index([category, status])
+  @@map("workflow_templates")
+}
+
+model WorkflowRun {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  versionId   String?
+  version     WorkflowVersion? @relation(fields: [versionId], references: [id], onDelete: SetNull)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status      String   @default("planned")
+  triggerType String   @default("manual")
+  input       Json?
+  output      Json?
+  error       String?
+  jobId       String?
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  logs        WorkflowLog[]
+  outputs     WorkflowRunOutput[]
+  nodeOutputs WorkflowNodeOutput[]
+
+  @@index([workflowId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([jobId])
+  @@map("workflow_runs")
+}
+
+model WorkflowLog {
+  id          String   @id @default(cuid())
+  workflowId  String?
+  workflow    Workflow? @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  runId       String?
+  run         WorkflowRun? @relation(fields: [runId], references: [id], onDelete: Cascade)
+  level       String   @default("info")
+  event       String
+  message     String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([workflowId, createdAt])
+  @@index([runId, createdAt])
+  @@index([event, createdAt])
+  @@index([level, createdAt])
+  @@map("workflow_logs")
+}
+
+model WorkflowPermission {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email       String?
+  role        String   @default("viewer")
+  accessLevel String   @default("read")
+  createdById String?
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([workflowId, userId])
+  @@index([workflowId, role])
+  @@index([userId, accessLevel])
+  @@index([email])
+  @@map("workflow_permissions")
+}
+
+model WorkflowTrigger {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  type        String
+  status      String   @default("active")
+  name        String?
+  config      Json?
+  createdById String?
+  lastRunAt   DateTime?
+  nextRunAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([workflowId, type, status])
+  @@index([status, nextRunAt])
+  @@map("workflow_triggers")
+}
+
+model WorkflowRunOutput {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  runId       String
+  run         WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  key         String
+  type        String   @default("json")
+  value       Json?
+  mediaFileId String?
+  preview     Json?
+  createdAt   DateTime @default(now())
+
+  @@index([workflowId, createdAt])
+  @@index([runId, key])
+  @@index([mediaFileId])
+  @@map("workflow_run_outputs")
+}
+
+model WorkflowNodeOutput {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  runId       String
+  run         WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  nodeKey     String
+  nodeType    String
+  status      String   @default("completed")
+  durationMs  Int      @default(0)
+  output      Json?
+  preview     Json?
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([workflowId, nodeKey])
+  @@index([runId, nodeKey])
+  @@index([status, createdAt])
+  @@map("workflow_node_outputs")
+}
+
+model WorkflowSchedule {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  triggerId   String?
+  cron        String?
+  intervalSeconds Int?
+  timezone    String   @default("UTC")
+  status      String   @default("active")
+  nextRunAt   DateTime?
+  lastRunAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([workflowId, status])
+  @@index([status, nextRunAt])
+  @@map("workflow_schedules")
+}
+
+model WorkflowWebhookTrigger {
+  id          String   @id @default(cuid())
+  workflowId  String
+  workflow    Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  triggerId   String   @unique
+  secretHash  String?
+  status      String   @default("active")
+  lastInvokedAt DateTime?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([workflowId, status])
+  @@index([status, createdAt])
+  @@map("workflow_webhook_triggers")
 }
 model Plan {
   id              String   @id @default(cuid())
@@ -491,9 +788,14 @@ model CreatorProfile {
   avatarUrl   String?
   website     String?
   status      String   @default("active")
+  preferences Json?
+  stats       Json?
   metadata    Json?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([createdAt])
+  @@map("creator_profiles")
 }
 
 model MarketplaceItem {
@@ -2147,3 +2449,467 @@ model ProviderResultError {
   @@map("provider_result_errors")
 }
 
+
+
+
+
+
+
+model PromptTemplate {
+  id             String   @id @default(cuid())
+  ownerId        String
+  collectionId   String?
+  title          String
+  content        String
+  negativePrompt String?
+  category       String   @default("general")
+  modality       String   @default("image")
+  variables      Json?
+  tags           Json?
+  status         String   @default("draft")
+  visibility     String   @default("private")
+  favorite       Boolean  @default(false)
+  version        Int      @default(1)
+  parentId       String?
+  metadata       Json?
+  deletedAt      DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([ownerId, updatedAt])
+  @@index([ownerId, category])
+  @@index([ownerId, modality])
+  @@index([visibility, status])
+  @@map("prompt_templates")
+}
+
+model PromptCollection {
+  id          String   @id @default(cuid())
+  ownerId     String
+  title       String
+  description String?
+  visibility  String   @default("private")
+  tags        Json?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([ownerId, updatedAt])
+  @@index([visibility])
+  @@map("prompt_collections")
+}
+
+model PromptHistory {
+  id             String   @id @default(cuid())
+  ownerId        String
+  promptId       String?
+  action         String   @default("created")
+  content        String
+  negativePrompt String?
+  category       String?
+  modality       String?
+  variables      Json?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([ownerId, createdAt])
+  @@index([promptId, createdAt])
+  @@map("prompt_history")
+}
+
+model StyleCategory {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  title       String
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([sortOrder])
+  @@map("style_categories")
+}
+
+model StylePreset {
+  id          String   @id @default(cuid())
+  ownerId     String?
+  categoryId  String?
+  title       String
+  description String?
+  type        String   @default("custom")
+  prompt      String?
+  settings    Json?
+  tags        Json?
+  visibility  String   @default("private")
+  favorite    Boolean  @default(false)
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([ownerId, updatedAt])
+  @@index([type, visibility])
+  @@index([categoryId])
+  @@map("style_presets")
+}
+
+model CreatorFolder {
+  id          String   @id @default(cuid())
+  ownerId     String
+  parentId    String?
+  name        String
+  visibility  String   @default("private")
+  permissions Json?
+  metadata    Json?
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([ownerId, parentId])
+  @@index([visibility])
+  @@map("creator_folders")
+}
+
+model CreatorAsset {
+  id          String   @id @default(cuid())
+  ownerId     String
+  folderId    String?
+  mediaFileId String?
+  workflowId  String?
+  promptId    String?
+  templateId  String?
+  modelId     String?
+  type        String
+  title       String
+  description String?
+  status      String   @default("active")
+  visibility  String   @default("private")
+  tags        Json?
+  metadata    Json?
+  version     Int      @default(1)
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([ownerId, type, updatedAt])
+  @@index([folderId])
+  @@index([visibility, status])
+  @@index([mediaFileId])
+  @@map("creator_assets")
+}
+
+model CreatorFavorite {
+  id          String   @id @default(cuid())
+  ownerId     String
+  targetType  String
+  targetId    String
+  createdAt   DateTime @default(now())
+
+  @@unique([ownerId, targetType, targetId])
+  @@index([ownerId, createdAt])
+  @@map("creator_favorites")
+}
+
+model AssistantSession {
+  id          String   @id @default(cuid())
+  ownerId     String
+  title       String   @default("Creator Copilot")
+  status      String   @default("active")
+  context     Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([ownerId, updatedAt])
+  @@index([status])
+  @@map("assistant_sessions")
+}
+
+model AssistantMessage {
+  id          String   @id @default(cuid())
+  sessionId   String
+  ownerId     String
+  role        String
+  content     String
+  intent      String?
+  actions     Json?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([sessionId, createdAt])
+  @@index([ownerId, createdAt])
+  @@map("assistant_messages")
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  ownerId     String
+  name        String
+  slug        String   @unique
+  description String?
+  logoUrl     String?
+  website     String?
+  status      String   @default("active")
+  settings    Json?
+  branding    Json?
+  storage     Json?
+  credits     Int      @default(0)
+  billing     Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  deletedAt   DateTime?
+
+  @@index([ownerId, status])
+  @@index([deletedAt])
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String   @default("viewer")
+  permissions    Json?
+  status         String   @default("active")
+  joinedAt       DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, userId])
+  @@index([userId, status])
+  @@index([organizationId, role])
+  @@map("organization_members")
+}
+
+model OrganizationInvitation {
+  id             String   @id @default(cuid())
+  organizationId String
+  teamId         String?
+  email          String
+  role           String   @default("viewer")
+  tokenHash      String   @unique
+  status         String   @default("pending")
+  invitedById    String?
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, status])
+  @@index([email, status])
+  @@index([expiresAt])
+  @@map("organization_invitations")
+}
+
+model OrganizationApiKey {
+  id             String   @id @default(cuid())
+  organizationId String
+  createdById    String
+  name           String
+  keyHash        String   @unique
+  prefix         String
+  maskedKey      String
+  permissions    Json
+  status         String   @default("active")
+  expiresAt      DateTime?
+  lastUsedAt     DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, status])
+  @@index([createdById])
+  @@map("organization_api_keys")
+}
+
+model Team {
+  id             String   @id @default(cuid())
+  organizationId String
+  parentId       String?
+  name           String
+  slug           String
+  type           String   @default("team")
+  description    String?
+  settings       Json?
+  metadata       Json?
+  createdById    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, type])
+  @@index([deletedAt])
+  @@map("teams")
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  teamId    String
+  userId    String
+  role      String   @default("viewer")
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([teamId, userId])
+  @@index([userId, status])
+  @@index([teamId, role])
+  @@map("team_members")
+}
+
+model ProjectMember {
+  id        String   @id @default(cuid())
+  projectId String
+  userId    String
+  role      String   @default("viewer")
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, userId])
+  @@index([userId, status])
+  @@index([projectId, role])
+  @@map("project_members")
+}
+
+model ProjectPermission {
+  id          String   @id @default(cuid())
+  projectId   String
+  targetType  String
+  targetId    String?
+  permissions Json
+  createdById String?
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([projectId, targetType])
+  @@index([targetId])
+  @@map("project_permissions")
+}
+
+model WorkspaceActivity {
+  id             String   @id @default(cuid())
+  organizationId String?
+  teamId         String?
+  projectId      String?
+  userId         String?
+  action         String
+  targetType     String?
+  targetId       String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([teamId, createdAt])
+  @@index([projectId, createdAt])
+  @@index([userId, createdAt])
+  @@map("workspace_activity")
+}
+
+model WorkspaceSession {
+  id             String   @id @default(cuid())
+  userId         String
+  workspaceType  String
+  workspaceId    String
+  organizationId String?
+  teamId         String?
+  projectId      String?
+  permissions    Json?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime?
+
+  @@index([userId, createdAt])
+  @@index([workspaceType, workspaceId])
+  @@index([organizationId, createdAt])
+  @@map("workspace_sessions")
+}
+
+model InvitationAcceptanceLog {
+  id             String   @id @default(cuid())
+  invitationId   String?
+  organizationId String?
+  teamId         String?
+  userId         String?
+  email          String
+  status         String
+  reason         String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([invitationId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([email, createdAt])
+  @@map("invitation_acceptance_logs")
+}
+
+model OrganizationUsage {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String?
+  category       String
+  quantity       Int      @default(1)
+  credits        Int      @default(0)
+  storageBytes   BigInt   @default(0)
+  jobId          String?
+  projectId      String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([category, createdAt])
+  @@map("organization_usage")
+}
+
+model TeamUsage {
+  id           String   @id @default(cuid())
+  teamId       String
+  userId       String?
+  category     String
+  quantity     Int      @default(1)
+  credits      Int      @default(0)
+  storageBytes BigInt   @default(0)
+  jobId        String?
+  projectId    String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  @@index([teamId, createdAt])
+  @@index([category, createdAt])
+  @@map("team_usage")
+}
+
+model ProjectUsage {
+  id           String   @id @default(cuid())
+  projectId    String
+  userId       String?
+  category     String
+  quantity     Int      @default(1)
+  credits      Int      @default(0)
+  storageBytes BigInt   @default(0)
+  jobId        String?
+  metadata     Json?
+  createdAt    DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([category, createdAt])
+  @@map("project_usage")
+}
+
+model OrganizationAuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String?
+  action         String
+  targetType     String?
+  targetId       String?
+  beforeValue    Json?
+  afterValue     Json?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([userId, createdAt])
+  @@index([action, createdAt])
+  @@map("organization_audit_logs")
+}

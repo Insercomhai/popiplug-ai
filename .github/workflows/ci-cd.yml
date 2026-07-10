@@ -1,0 +1,78 @@
+name: PopiPlug AI CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    name: Validate and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Check backend syntax
+        run: |
+          node --check backend/src/server.js
+          find backend/src -name "*.js" -print0 | xargs -0 -n1 node --check
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_APP_URL: https://ai.popiplug.com
+          NEXT_PUBLIC_SITE_URL: https://popiplug.com
+          NEXT_PUBLIC_API_URL: https://api.popiplug.com
+          NEXT_PUBLIC_AUTH_URL: https://auth.popiplug.com
+          NEXT_PUBLIC_ACCOUNT_URL: https://account.popiplug.com
+          NEXT_PUBLIC_STUDIO_URL: https://studio.popiplug.com
+          NEXT_PUBLIC_IMAGE_URL: https://image.popiplug.com
+          NEXT_PUBLIC_VIDEO_URL: https://video.popiplug.com
+          NEXT_PUBLIC_GALLERY_URL: https://gallery.popiplug.com
+          NEXT_PUBLIC_MARKETPLACE_URL: https://marketplace.popiplug.com
+          NEXT_PUBLIC_DEVELOPERS_URL: https://developers.popiplug.com
+          NEXT_PUBLIC_DOCS_URL: https://docs.popiplug.com
+          NEXT_PUBLIC_SUPPORT_URL: https://support.popiplug.com
+          NEXT_PUBLIC_CDN_URL: https://cdn.popiplug.com
+          NEXT_PUBLIC_STORAGE_URL: https://storage.popiplug.com
+        run: npm run build
+
+      - name: Validate compose
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config --quiet
+
+  deploy:
+    name: Optional production deploy
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.PRODUCTION_HOST }}
+          username: ${{ secrets.PRODUCTION_USER }}
+          key: ${{ secrets.PRODUCTION_SSH_KEY }}
+          script: |
+            cd C:\apps\popiplug-ai
+            git pull --ff-only origin main
+            powershell -ExecutionPolicy Bypass -File .\scripts\deploy.ps1
