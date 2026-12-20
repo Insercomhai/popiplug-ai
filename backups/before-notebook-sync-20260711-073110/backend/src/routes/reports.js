@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import { requireAuth } from '../middleware/auth.js';
+import { workspaceContext } from '../middleware/workspace-context.middleware.js';
+import { generateEnterpriseReport, listEnterpriseReports } from '../services/enterprise-report.service.js';
+import { createScheduledReport, listScheduledReports } from '../services/report-scheduler.service.js';
+import { exportEnterpriseReport, listReportExports, readReportExportFile } from '../services/report-export.service.js';
+import { createReportDownloadToken, validateReportDownloadToken } from '../services/report-delivery.service.js';
+import { handleSseStream } from '../services/live-event-stream.service.js';
+import { prisma } from '../db/prisma.js';
+
+const router = Router();
+router.use(requireAuth, workspaceContext({ required: 'governance.read', optional: false }));
+router.get('/', async (req, res, next) => { try { res.json(await listEnterpriseReports({ workspace: req.workspace, query: req.query })); } catch (error) { next(error); } });
+router.get('/schedules', async (req, res, next) => { try { res.json(await listScheduledReports({ workspace: req.workspace, query: req.query })); } catch (error) { next(error); } });
+router.post('/schedules', workspaceContext({ required: 'governance.write', optional: false }), async (req, res, next) => { try { res.status(201).json({ schedule: await createScheduledReport({ user: req.user, workspace: req.workspace, body: req.body, req }) }); } catch (error) { next(error); } });
+router.post('/generate', workspaceContext({ required: 'governance.write', optional: false }), async (req, res, next) => { try { res.status(201).json({ report: await generateEnterpriseReport({ user: req.user, workspace: req.workspace, body: req.body, req }) }); } catch (error) { next(error); } });
+router.get('/exports/:exportId/download', async (req, res, next) => { try { const exportRecord = await prisma.reportExport?.findUnique({ where: { id: req.params.exportId } }); if (!exportRecord || (req.workspace?.organizationId && exportRecord.organizationId !== req.workspace.organizationId)) return res.status(404).json({ error: 'report_export_not_found' }); await validateReportDownloadToken({ exportId: req.params.exportId, token: req.query.token, user: req.user, workspace: req.workspace }); const body = await readReportExportFile(exportRecord); res.setHeader('Content-Type', exportRecord.format === 'csv' ? 'text/csv' : 'application/json'); res.setHeader('Content-Disposition', `attachment; filename="report-${exportRecord.id}.${exportRecord.format}"`); res.send(body); } catch (error) { next(error); } });
+router.get('/:id/stream', async (req, res, next) => { try { await handleSseStream({ req, res, workspace: req.workspace, user: req.user, streamType: 'reports', reportId: req.params.id }); } catch (error) { next(error); } });
+router.post('/:id/export', workspaceContext({ required: 'governance.write', optional: false }), async (req, res, next) => { try { const result = await exportEnterpriseReport({ user: req.user, workspace: req.workspace, id: req.params.id, format: req.body.format || 'json', req }); const token = await createReportDownloadToken({ user: req.user, workspace: req.workspace, exportRecord: result.export, expiresSeconds: req.body.expiresSeconds || 900 }); res.status(202).json({ ...result, download: { token: token.token, expiresAt: token.expiresAt } }); } catch (error) { next(error); } });
+router.get('/:id/exports', async (req, res, next) => { try { res.json(await listReportExports({ workspace: req.workspace, reportId: req.params.id, query: req.query })); } catch (error) { next(error); } });
+export default router;

@@ -3,7 +3,34 @@
 import { useEffect, useState } from 'react';
 import SiteHeader from './SiteHeader';
 import UploadBox from './UploadBox';
+import ServiceLanding from './ServiceLanding';
 import { findProduct } from '../lib/products';
+
+/* Slugs que antes caiam no formulario generico ("pagina dura") e que agora
+   recebem uma landing propria com video de fundo e paleta de cores.
+   O JSX generico la em baixo continua intacto e continua a ser usado
+   por qualquer slug desconhecido que chegue pelo catch-all. */
+const landingSlugs = new Set([
+  'effects',
+  'character-swap',
+  'ppt-pdf-to-video',
+  'reference-to-video',
+  'popiplug-production',
+  'video-enhancer',
+  'image-face-swap',
+  'image-to-image',
+  'background-change',
+  'jarvis-moderator',
+  'product-background',
+  'image-upscaler',
+  'object-remover',
+  'ai-headshot',
+  'brand-kit-generator',
+  'voice-clone',
+  'subtitle-generator',
+  'social-clips',
+  'campaign-studio'
+]);
 
 const modeTabs = ['Image to Video', 'Text to Video', 'Video to Video', 'Talking Photo'];
 
@@ -1753,6 +1780,12 @@ export default function ProductEditShell({ slug }) {
 
   if (product.slug === 'streaming-avatar') {
     return <StreamingAvatarEditor />;
+  }
+
+  // Pagina real (video + cores) para os 19 servicos que antes mostravam
+  // so o formulario generico.
+  if (landingSlugs.has(product.slug)) {
+    return <ServiceLanding product={product} />;
   }
 
   return (

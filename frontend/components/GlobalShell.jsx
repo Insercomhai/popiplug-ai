@@ -3,8 +3,8 @@
 import { usePathname } from 'next/navigation';
 import Breadcrumbs from './Breadcrumbs';
 import GlobalFooter from './GlobalFooter';
-import GlobalHeader from './GlobalHeader';
 import GlobalSidebar from './GlobalSidebar';
+import SiteHeader from './SiteHeader';
 import { GlobalChromeContext } from './GlobalChromeContext';
 
 const barePrefixes = ['/api'];
@@ -27,9 +27,14 @@ export default function GlobalShell({ children }) {
   }
 
   return (
-    <GlobalChromeContext.Provider value={{ suppressLocalHeader: true }}>
-      <div className="globalShell">
-        <GlobalHeader pathname={pathname} />
+    <div className="globalShell">
+      {/* Interface real: barra de promocao + logo P/cabo + mega menu de servicos.
+          Renderizado fora do Provider para NAO ser suprimido; o Provider abaixo
+          mantem suppressLocalHeader=true para a instancia local de cada pagina
+          (ex.: home) retornar null e nao duplicar o header. */}
+      <SiteHeader />
+
+      <GlobalChromeContext.Provider value={{ suppressLocalHeader: true }}>
         <div className="globalShellBody">
           <GlobalSidebar pathname={pathname} />
           <div className="globalShellMain">
@@ -38,7 +43,7 @@ export default function GlobalShell({ children }) {
             <GlobalFooter />
           </div>
         </div>
-      </div>
-    </GlobalChromeContext.Provider>
+      </GlobalChromeContext.Provider>
+    </div>
   );
 }

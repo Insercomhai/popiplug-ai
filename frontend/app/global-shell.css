@@ -173,8 +173,8 @@ body { font-family: var(--pp-font); }
 
 .globalSidebar {
   position: sticky;
-  top: 72px;
-  height: calc(100vh - 72px);
+  top: 64px;
+  height: calc(100vh - 64px);
   overflow: auto;
   padding: 18px 14px;
   border-right: 1px solid var(--pp-line);
@@ -215,6 +215,80 @@ body { font-family: var(--pp-font); }
   border-radius: var(--pp-radius);
   padding: 0 10px;
   font-weight: 800;
+}
+
+/* --- submenus de servicos --- */
+.globalSidebarMenu {
+  border-radius: var(--pp-radius);
+}
+
+.globalSidebarMenu > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: var(--pp-radius);
+  color: var(--pp-muted);
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+  transition: color var(--pp-ease), background var(--pp-ease);
+}
+
+.globalSidebarMenu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.globalSidebarMenu > summary:hover,
+.globalSidebarMenu > summary.active {
+  color: var(--pp-text);
+  background: color-mix(in srgb, var(--pp-surface-2) 72%, transparent);
+}
+
+.globalSidebarMenu > summary i {
+  font-style: normal;
+  font-size: 10px;
+  opacity: .6;
+  transition: transform var(--pp-ease);
+}
+
+.globalSidebarMenu[open] > summary i {
+  transform: rotate(180deg);
+}
+
+.globalSidebarSub {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 6px;
+  padding: 4px 0 4px 12px;
+  border-left: 1px solid var(--pp-line);
+  margin-left: 12px;
+  /* listas longas (Marketplace tem 36 itens) nao podem empurrar a pagina */
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.globalSidebarSub a {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 10px;
+  border-radius: var(--pp-radius);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.globalSidebarSub a:hover,
+.globalSidebarSub a.active {
+  color: var(--pp-text);
+  background: color-mix(in srgb, var(--pp-surface-2) 72%, transparent);
+}
+
+.globalSidebarSub a.active {
+  box-shadow: inset 2px 0 0 var(--pp-cyan);
 }
 
 .globalBreadcrumbs {
@@ -316,6 +390,46 @@ body { font-family: var(--pp-font); }
   .globalBreadcrumbs { padding: 0 16px; overflow-x: auto; white-space: nowrap; }
   .globalFooter { display: grid; margin-left: 16px; margin-right: 16px; }
   .platformSectionHeader { display: grid; }
+}
+
+/* Ajustes do header real (SiteHeader) aplicado pelo GlobalShell em todas as
+   paginas publicas. home-creator.css fixa height:64px em todas as larguras,
+   o que quebraria o flex-wrap responsivo definido em globals.css. */
+.globalShell > .siteHeader {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+}
+
+.globalShell > .promoTop {
+  position: relative;
+  z-index: 91;
+}
+
+@media (max-width: 820px) {
+  .globalShell > .siteHeader {
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    row-gap: 8px;
+  }
+
+  .globalShell > .siteHeader .headerSearch {
+    order: 4;
+    min-width: 100%;
+    max-width: none;
+    margin-left: 0;
+  }
+
+  .globalShell > .siteHeader .headerActions {
+    gap: 8px;
+  }
+
+  .globalShell > .siteHeader .languageSelect,
+  .globalShell > .siteHeader .cartImageBtn {
+    display: none;
+  }
 }
 
 .platformRoutePage {

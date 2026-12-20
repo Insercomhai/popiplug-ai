@@ -1,0 +1,1 @@
+Semana passada nos tnhamos uma conexçao assim. "C:\apps\retransmissao-app" + "RESTREAM"= Retransmiçao ao rede socias.    Mais hoje nosso objetivo é trou o caminho para nosso proprio softwar e app .Queremos que voce fazer a configuração para que o caminho fica assim.  "C:\apps\retransmissao-app"  +  "C:\apps\insercomhai-stream"= Retransmissao nas redes socias 

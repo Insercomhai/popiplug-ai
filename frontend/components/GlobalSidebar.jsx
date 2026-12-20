@@ -1,8 +1,16 @@
 import Link from 'next/link';
-import { navSections } from '../lib/navigation';
+import { navSections, serviceSubmenus } from '../lib/navigation';
 
+/* Menu lateral com submenus expansiveis.
+   Usa <details>/<summary> nativos: abre e fecha sem JavaScript de cliente,
+   mantendo o componente como Server Component. `open` vem calculado no
+   servidor para que a rota actual apareca ja expandida. */
 export default function GlobalSidebar({ pathname }) {
   const sections = navSections();
+  const submenus = serviceSubmenus();
+
+  const isCurrent = (href) =>
+    pathname === href || (href !== '/' && Boolean(pathname?.startsWith(`${href}/`)));
 
   return (
     <aside className="globalSidebar" aria-label="Platform navigation">
@@ -18,8 +26,47 @@ export default function GlobalSidebar({ pathname }) {
         <nav className="globalSidebarGroup" key={section} aria-label={section}>
           <p>{section}</p>
           {items.map((item) => {
-            const active = pathname === item.href || (item.href !== '/' && pathname?.startsWith(item.href));
-            return <Link className={active ? 'active' : ''} href={item.href} key={item.href}>{item.label}</Link>;
+            const children = submenus[item.href];
+            const active = isCurrent(item.href);
+
+            if (!children?.length) {
+              return (
+                <Link
+                  className={active ? 'active' : ''}
+                  href={item.href}
+                  key={item.href}
+                >
+                  {item.label}
+                </Link>
+              );
+            }
+
+            const open =
+              active || children.some((child) => isCurrent(child.href));
+
+            return (
+              <details className="globalSidebarMenu" open={open} key={item.href}>
+                <summary className={active ? 'active' : ''}>
+                  <span>{item.label}</span>
+                  <i aria-hidden="true">&#9662;</i>
+                </summary>
+
+                <div className="globalSidebarSub">
+                  <Link className={active ? 'active' : ''} href={item.href}>
+                    Overview
+                  </Link>
+                  {children.map((child) => (
+                    <Link
+                      className={isCurrent(child.href) ? 'active' : ''}
+                      href={child.href}
+                      key={child.href}
+                    >
+                      {child.label}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            );
           })}
         </nav>
       ))}

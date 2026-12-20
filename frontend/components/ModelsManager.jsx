@@ -1,20 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import ModelShowcaseCard from './ModelShowcaseCard';
+import { modelCatalog } from '../lib/modelShowcase';
 
-const modelCatalog = [
-  { id: 'flux', name: 'Flux', family: 'Imagem', status: 'Ativo', quality: 'Alta', cost: 'Médio', routes: ['Text to Image', 'Image to Image'], description: 'Modelo base para imagens comerciais, editoriais e criativas.' },
-  { id: 'flux-kontext', name: 'FLUX Kontext', family: 'Imagem', status: 'Ativo', quality: 'Alta', cost: 'Médio', routes: ['Inpainting', 'Image editing'], description: 'Edição contextual com preservação de cena, produto e estilo.' },
-  { id: 'sdxl', name: 'SDXL', family: 'Imagem', status: 'Ativo', quality: 'Alta', cost: 'Baixo', routes: ['Text to Image', 'Styles', 'LoRAs'], description: 'Base estável para estilos, LoRAs, checkpoints e variações rápidas.' },
-  { id: 'wan', name: 'Wan', family: 'Video', status: 'Ativo', quality: 'Alta', cost: 'Médio', routes: ['Text to Video', 'Image to Video'], description: 'Modelo de vídeo para cenas curtas, movimento e continuidade visual.' },
-  { id: 'kling', name: 'Kling', family: 'Video', status: 'Ativo', quality: 'Premium', cost: 'Alto', routes: ['Image to Video', 'Camera Control'], description: 'Geração de vídeo com movimento cinematográfico e controle de câmera.' },
-  { id: 'hailuo', name: 'Hailuo', family: 'Video', status: 'Ativo', quality: 'Alta', cost: 'Médio', routes: ['Text to Video', 'Character'], description: 'Vídeo criativo com personagens, cenas sociais e narrativa curta.' },
-  { id: 'seedance', name: 'Seedance', family: 'Video', status: 'Ativo', quality: 'Premium', cost: 'Alto', routes: ['Video Extend', 'Motion'], description: 'Modelo para movimento consistente, extensão e cenas com ritmo.' },
-  { id: 'gpt-image', name: 'GPT Image', family: 'Imagem', status: 'Ativo', quality: 'Premium', cost: 'Médio', routes: ['Prompt to Image', 'Edit'], description: 'Imagem guiada por prompt com excelente aderência semântica.' },
-  { id: 'veo', name: 'VEO', family: 'Video', status: 'Planejado', quality: 'Premium', cost: 'Alto', routes: ['Text to Video', 'Film'], description: 'Preparado para vídeos de alta qualidade e cenas mais longas.' },
-  { id: 'pixverse', name: 'PixVerse', family: 'Video', status: 'Ativo', quality: 'Alta', cost: 'Médio', routes: ['Image to Video', 'Social'], description: 'Vídeos rápidos para campanhas, clipes sociais e variações visuais.' },
-  { id: 'future', name: 'Modelos futuros', family: 'Roadmap', status: 'Preparado', quality: 'Variável', cost: 'Variável', routes: ['Plugins', 'Providers'], description: 'Camada reservada para adicionar novos providers e modelos sem reestruturar o app.' }
-];
+// O catálogo vive em lib/modelShowcase.js — é partilhado com /models
+// para as duas telas de modelos usarem os mesmos dados, cores e mídia.
 
 const families = ['Todos', 'Imagem', 'Video', 'Roadmap'];
 
@@ -60,13 +51,20 @@ export default function ModelsManager() {
 
       <div className="modelsGrid">
         <div className="modelsList">
-          {filteredModels.map((model) => (
-            <button className={model.id === selectedId ? 'modelCard isActive' : 'modelCard'} type="button" key={model.id} onClick={() => setSelectedId(model.id)}>
-              <span>{model.family}</span>
-              <strong>{model.name}</strong>
-              <small>{model.description}</small>
-            </button>
-          ))}
+          {filteredModels.length ? filteredModels.map((model) => (
+            <ModelShowcaseCard
+              key={model.id}
+              model={model}
+              variant="row"
+              tone="light"
+              selected={model.id === selectedId}
+              onSelect={() => setSelectedId(model.id)}
+            />
+          )) : (
+            <p style={{ margin: 0, padding: '18px 6px', color: '#64748b', fontSize: 13 }}>
+              Nenhum modelo corresponde à busca.
+            </p>
+          )}
         </div>
 
         <aside className="modelDetail">

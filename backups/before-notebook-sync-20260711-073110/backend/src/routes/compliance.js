@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { requireAuth } from '../middleware/auth.js';
+import { workspaceContext } from '../middleware/workspace-context.middleware.js';
+import { createComplianceRequest, createRetentionPolicy, getComplianceCenter } from '../services/compliance.service.js';
+const router = Router();
+router.use(requireAuth, workspaceContext({ required: 'compliance.read', optional: false }));
+router.get('/', async (req, res, next) => { try { res.json({ compliance: await getComplianceCenter({ workspace: req.workspace }) }); } catch (error) { next(error); } });
+router.post('/requests', workspaceContext({ required: 'compliance.write', optional: false }), async (req, res, next) => { try { res.status(201).json({ request: await createComplianceRequest({ user: req.user, workspace: req.workspace, body: req.body, req }) }); } catch (error) { next(error); } });
+router.post('/retention-policies', workspaceContext({ required: 'compliance.write', optional: false }), async (req, res, next) => { try { res.status(201).json({ policy: await createRetentionPolicy({ user: req.user, workspace: req.workspace, body: req.body, req }) }); } catch (error) { next(error); } });
+export default router;

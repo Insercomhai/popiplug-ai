@@ -1,5 +1,6 @@
 import { ModelDetail } from '../../../components/ModelHub';
 
-export default function Page({ params }) {
-  return <ModelDetail slug={params.slug} />;
+export default async function Page({ params }) {
+  const { slug } = await params;
+  return <ModelDetail slug={slug} />;
 }

@@ -1,0 +1,477 @@
+{
+  "source": "https://www.seaart.ai/",
+  "auditedAt": "2026-11-15T03:05:32.309Z",
+  "totalPages": 11,
+  "totalCardArchetypes": 14,
+  "pages": [
+    {
+      "id": "explore",
+      "route": "/explore",
+      "label": "Início & Explorar",
+      "seaartSection": "Home / Explore Feed",
+      "group": "Descoberta",
+      "cardCount": 18,
+      "cardArchetypes": [
+        "Hero Banner Card",
+        "Quick Launcher Card",
+        "Masonry Creation Card"
+      ],
+      "layoutPattern": "Banner 21:6 + Faixa Horizontal + Grid Masonry 2–5 colunas",
+      "auditStatus": "Atenção",
+      "summary": "Feed principal de descoberta com carrossel promocional, atalhos rápidos de ferramentas e cascata Masonry heterogênea (3:4, 1:1, 9:16, 16:9).",
+      "findings": [
+        {
+          "category": "Densidade",
+          "severity": "Alta",
+          "note": "Sobreposição de badges sobre imagens (modelo, vídeo, NSWF, contagem) reduz escaneabilidade em telas menores."
+        },
+        {
+          "category": "Navegação",
+          "severity": "Média",
+          "note": "Barra superior e barra lateral esquerda competem pelos mesmos atalhos de criação."
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "route": "/models",
+      "label": "Modelos",
+      "seaartSection": "Model Library (Checkpoints & LoRAs)",
+      "group": "Descoberta",
+      "cardCount": 15,
+      "cardArchetypes": [
+        "Featured Strip Card",
+        "Model Checkpoint / LoRA Card"
+      ],
+      "layoutPattern": "Filtros em 2 níveis + Faixa 3 colunas + Grid uniforme 3:4",
+      "auditStatus": "Estável",
+      "summary": "Catálogo técnico de Checkpoints, LoRAs, ControlNet, VAEs e Embeddings com filtros por modelo-base (Flux, SDXL, Illustrious, Pony).",
+      "findings": [
+        {
+          "category": "Hierarquia",
+          "severity": "Média",
+          "note": "Indicadores de versão (v1.0/v2.0) e compatibilidade de base exigem padronização tabular."
+        },
+        {
+          "category": "Consistência",
+          "severity": "Baixa",
+          "note": "Proporção 3:4 fixa mantém ritmo visual superior ao feed Explorar."
+        }
+      ]
+    },
+    {
+      "id": "create",
+      "route": "/create",
+      "label": "Criar (Estúdio)",
+      "seaartSection": "Create / Generation Workspace",
+      "group": "Criação",
+      "cardCount": 11,
+      "cardArchetypes": [
+        "Parameter Control Card",
+        "Model Selector Slot",
+        "Generation Output Card",
+        "History Thumb Card"
+      ],
+      "layoutPattern": "Workbench 3 colunas: Parâmetros (340px) · Viewport Central · Histórico (96px)",
+      "auditStatus": "Crítico",
+      "summary": "Interface central de Text-to-Image, Image-to-Image e geração de vídeo com seletor de modelo, stack de LoRAs, prompts e lote de saída.",
+      "findings": [
+        {
+          "category": "Densidade",
+          "severity": "Alta",
+          "note": "Painel esquerdo acumula mais de 14 controles simultâneos sem agrupamento progressivo por modo."
+        },
+        {
+          "category": "Acessibilidade",
+          "severity": "Média",
+          "note": "Controles deslizantes de CFG/Steps têm alvos de toque abaixo de 40px em tablets."
+        }
+      ]
+    },
+    {
+      "id": "canvas",
+      "route": "/canvas",
+      "label": "Canvas Infinito",
+      "seaartSection": "Infinite Canvas (Inpaint / Outpaint)",
+      "group": "Criação",
+      "cardCount": 7,
+      "cardArchetypes": [
+        "Artboard Frame Card",
+        "Canvas Layer Row Card",
+        "Inspector Property Card"
+      ],
+      "layoutPattern": "Toolbar superior + Dock esquerdo (52px) + Prancheta infinita + Painel de camadas (280px)",
+      "auditStatus": "Atenção",
+      "summary": "Editor espacial para composição em camadas, pintura localizada (inpainting), expansão de bordas (outpainting) e máscara.",
+      "findings": [
+        {
+          "category": "Hierarquia",
+          "severity": "Média",
+          "note": "Separação entre camadas de máscara e camadas de referência visual precisa de maior contraste."
+        }
+      ]
+    },
+    {
+      "id": "workflows",
+      "route": "/workflows",
+      "label": "Workflows & Flow",
+      "seaartSection": "ComfyUI & SeaArt Flow",
+      "group": "Criação",
+      "cardCount": 14,
+      "cardArchetypes": [
+        "Workflow Template Card",
+        "Flow Node Card"
+      ],
+      "layoutPattern": "Alternância entre Galeria 16:9 e Grafo Visual Nodal conectado por fios SVG",
+      "auditStatus": "Atenção",
+      "summary": "Biblioteca de pipelines reutilizáveis e editor visual baseado em nós (Checkpoint, CLIP Prompt, Latent, KSampler, VAE Decode, Save).",
+      "findings": [
+        {
+          "category": "Navegação",
+          "severity": "Alta",
+          "note": "Transição entre modo Galeria e editor ComfyUI abre múltiplos contextos que desorientam novos usuários."
+        }
+      ]
+    },
+    {
+      "id": "ai-apps",
+      "route": "/ai-apps",
+      "label": "AI Apps & Swift AI",
+      "seaartSection": "One-Click Apps & Swift Utilities",
+      "group": "Criação",
+      "cardCount": 12,
+      "cardArchetypes": [
+        "Swift Tool Pill Card",
+        "Before/After App Card",
+        "App Runner IO Card"
+      ],
+      "layoutPattern": "Barra Swift AI + Grid de cards divididos Antes/Depois + Painel Executor I/O",
+      "auditStatus": "Estável",
+      "summary": "Aplicativos prontos de 1 clique (Troca de Rosto, Remoção de Fundo, Upscale, Motion Control, Troca de Roupa) sem exposição de nós.",
+      "findings": [
+        {
+          "category": "Consistência",
+          "severity": "Baixa",
+          "note": "Excelente encapsulamento de complexidade comparado ao Estúdio padrão."
+        }
+      ]
+    },
+    {
+      "id": "characters",
+      "route": "/characters",
+      "label": "Personagens & Cyberpub",
+      "seaartSection": "Characters & Cyberpub AI Chat",
+      "group": "Comunidade",
+      "cardCount": 12,
+      "cardArchetypes": [
+        "Character Portrait Card",
+        "Chat Thread Bubble Slot",
+        "Persona Config Card"
+      ],
+      "layoutPattern": "Grid de retratos 3:4 + Gaveta/Tela dividida de Chat Roleplay em 3 colunas",
+      "auditStatus": "Atenção",
+      "summary": "Hub de avatares digitais consistentes e chat interativo Cyberpub com memória, voz e cenários de roleplay.",
+      "findings": [
+        {
+          "category": "Navegação",
+          "severity": "Média",
+          "note": "Mistura avatares de consistência visual (Character Swap) com bots de chat conversacional na mesma taxonomia."
+        }
+      ]
+    },
+    {
+      "id": "train",
+      "route": "/train",
+      "label": "Treinar Modelo",
+      "seaartSection": "LoRA & Model Training Studio",
+      "group": "Criação",
+      "cardCount": 13,
+      "cardArchetypes": [
+        "Training Type Card",
+        "Dataset Dropzone Card",
+        "Training Job Row Card"
+      ],
+      "layoutPattern": "Assistente em 4 etapas: Tipo · Dataset Grid 1:1 · Hiperparâmetros · Fila",
+      "auditStatus": "Estável",
+      "summary": "Fluxo guiado para upload de dataset, legendagem automática, seleção de modelo-base e monitoramento de épocas de treinamento LoRA.",
+      "findings": [
+        {
+          "category": "Hierarquia",
+          "severity": "Baixa",
+          "note": "Etapas sequenciais reduzem erro de configuração antes do consumo de créditos."
+        }
+      ]
+    },
+    {
+      "id": "profile",
+      "route": "/profile",
+      "label": "Perfil & Ativos",
+      "seaartSection": "Creator Profile / My Works / Favorites",
+      "group": "Conta",
+      "cardCount": 12,
+      "cardArchetypes": [
+        "Profile Cover Banner Card",
+        "Asset Thumbnail Card",
+        "Collection Folder Card"
+      ],
+      "layoutPattern": "Cabeçalho de perfil + Abas de ativos + Barra de ações em lote + Grid uniforme",
+      "auditStatus": "Estável",
+      "summary": "Repositório pessoal contendo histórico de gerações, favoritos, modelos publicados, workflows e pastas de coleção.",
+      "findings": [
+        {
+          "category": "Consistência",
+          "severity": "Baixa",
+          "note": "Seleção em lote e organização por pastas atendem bem fluxos de curadoria."
+        }
+      ]
+    },
+    {
+      "id": "membership",
+      "route": "/membership",
+      "label": "Planos & Créditos",
+      "seaartSection": "Stamina / VIP Membership / Settings",
+      "group": "Conta",
+      "cardCount": 8,
+      "cardArchetypes": [
+        "Stamina Balance Card",
+        "Daily Task Card",
+        "Pricing Tier Card"
+      ],
+      "layoutPattern": "Resumo de Stamina + Tarefas diárias + Grid 4 colunas de planos + Matriz comparativa",
+      "auditStatus": "Atenção",
+      "summary": "Gestão de assinatura VIP, saldo de Stamina/Créditos, tarefas diárias de recompensa e configurações da conta.",
+      "findings": [
+        {
+          "category": "Hierarquia",
+          "severity": "Média",
+          "note": "Diferença entre Stamina diária expirável e Créditos permanentes nem sempre fica evidente no card de plano."
+        }
+      ]
+    },
+    {
+      "id": "audit-report",
+      "route": "/audit-report",
+      "label": "Relatório & Exportação",
+      "seaartSection": "Full Structural Audit & Export",
+      "group": "Auditoria",
+      "cardCount": 14,
+      "cardArchetypes": [
+        "Todos os 14 Arquétipos de Card"
+      ],
+      "layoutPattern": "Inventário completo de Arquétipos + Matriz de Achados + Exportador HTML/JSON/TSX",
+      "auditStatus": "Estável",
+      "summary": "Consolidação técnica da auditoria do SeaArt.ai com catálogo visual de todos os cards sem conteúdo e exportação em um clique.",
+      "findings": []
+    }
+  ],
+  "cardArchetypes": [
+    {
+      "id": "hero-banner-card",
+      "name": "Hero Banner Card",
+      "usedInPages": [
+        "Início & Explorar"
+      ],
+      "aspectRatio": "21:6 / 16:5",
+      "slots": [
+        "Área de mídia ampla",
+        "Título principal (2 linhas)",
+        "Subtítulo curto",
+        "Botão CTA",
+        "Indicadores de slide"
+      ],
+      "containerRule": "Borda hairline 1px, raio 12px, altura fixa responsiva (200px–260px)."
+    },
+    {
+      "id": "quick-launcher-card",
+      "name": "Quick Launcher Card",
+      "usedInPages": [
+        "Início & Explorar",
+        "AI Apps"
+      ],
+      "aspectRatio": "16:9 / Horizontal",
+      "slots": [
+        "Slot de ícone 36×36",
+        "Rótulo de ferramenta (1 linha)",
+        "Sub-rótulo de ação"
+      ],
+      "containerRule": "Grade horizontal rolável, largura mínima 180px."
+    },
+    {
+      "id": "masonry-creation-card",
+      "name": "Masonry Creation Card",
+      "usedInPages": [
+        "Início & Explorar",
+        "Perfil & Ativos"
+      ],
+      "aspectRatio": "Variável (3:4, 1:1, 9:16, 4:5)",
+      "slots": [
+        "Viewport de mídia vazio",
+        "Slot de tipo (Img/Vid)",
+        "Rodapé: Avatar 24px + Título 1 linha + Contadores"
+      ],
+      "containerRule": "Colunas CSS / Masonry sem conteúdo preenchido, hover revela slot de ação Remix."
+    },
+    {
+      "id": "model-checkpoint-card",
+      "name": "Model Checkpoint / LoRA Card",
+      "usedInPages": [
+        "Modelos",
+        "Perfil & Ativos"
+      ],
+      "aspectRatio": "3:4",
+      "slots": [
+        "Slot topo-esq (Tipo/Base)",
+        "Slot topo-dir (Salvar)",
+        "Preview 3:4 vazio",
+        "Avatar + Nome do modelo + Runs/Likes"
+      ],
+      "containerRule": "Grid uniforme de 4–5 colunas com proporção estrita 3:4."
+    },
+    {
+      "id": "studio-parameter-card",
+      "name": "Studio Parameter Card",
+      "usedInPages": [
+        "Criar (Estúdio)"
+      ],
+      "aspectRatio": "Bloco fluido vertical",
+      "slots": [
+        "Header do parâmetro",
+        "Área de input/textarea ou slider",
+        "Valor tabular direito"
+      ],
+      "containerRule": "Empilhado na coluna esquerda de 340px com divisores sutis."
+    },
+    {
+      "id": "generation-output-card",
+      "name": "Generation Output Card",
+      "usedInPages": [
+        "Criar (Estúdio)"
+      ],
+      "aspectRatio": "1:1 / Dinâmico",
+      "slots": [
+        "Moldura de saída vazia",
+        "Barra de ações inferiores (Upscale, Variar, Inpaint, Vídeo, Baixar)"
+      ],
+      "containerRule": "Grid 1×1 ou 2×2 centralizado no viewport."
+    },
+    {
+      "id": "canvas-layer-card",
+      "name": "Canvas Layer Row Card",
+      "usedInPages": [
+        "Canvas Infinito"
+      ],
+      "aspectRatio": "Linha 48px",
+      "slots": [
+        "Thumb 32×32 vazio",
+        "Nome da camada",
+        "Toggle Visibilidade",
+        "Toggle Bloqueio"
+      ],
+      "containerRule": "Lista vertical empilhada no inspetor direito."
+    },
+    {
+      "id": "flow-node-card",
+      "name": "Flow Node Card (ComfyUI)",
+      "usedInPages": [
+        "Workflows & Flow"
+      ],
+      "aspectRatio": "Modular 240px–280px",
+      "slots": [
+        "Header do nó",
+        "Portas de entrada (esquerda)",
+        "Slots internos de campo",
+        "Portas de saída (direita)"
+      ],
+      "containerRule": "Posicionamento absoluto sobre grade pontilhada conectado por curvas Bézier SVG."
+    },
+    {
+      "id": "workflow-template-card",
+      "name": "Workflow Template Card",
+      "usedInPages": [
+        "Workflows & Flow"
+      ],
+      "aspectRatio": "16:9",
+      "slots": [
+        "Preview horizontal vazio",
+        "Título do fluxo",
+        "Contagem de nós",
+        "Botão Executar no Flow"
+      ],
+      "containerRule": "Grid de 3 colunas em desktop."
+    },
+    {
+      "id": "before-after-app-card",
+      "name": "Before/After AI App Card",
+      "usedInPages": [
+        "AI Apps & Swift AI"
+      ],
+      "aspectRatio": "4:3 (Dividido 50/50)",
+      "slots": [
+        "Metade esquerda (Antes)",
+        "Linha divisória central",
+        "Metade direita (Depois)",
+        "Título + Usos + Botão Usar"
+      ],
+      "containerRule": "Divisão visual vertical limpa com indicador central."
+    },
+    {
+      "id": "character-portrait-card",
+      "name": "Character Portrait Card",
+      "usedInPages": [
+        "Personagens & Cyberpub"
+      ],
+      "aspectRatio": "3:4",
+      "slots": [
+        "Retrato 3:4 vazio",
+        "Nome do personagem",
+        "Resumo bio (2 linhas)",
+        "Contagem de chats + Botão Conversar"
+      ],
+      "containerRule": "Grid 4–5 colunas com área de texto reservada no terço inferior."
+    },
+    {
+      "id": "training-dataset-card",
+      "name": "Training Dataset Dropzone Card",
+      "usedInPages": [
+        "Treinar Modelo"
+      ],
+      "aspectRatio": "1:1",
+      "slots": [
+        "Área quadrada de imagem vazia",
+        "Slot de resolução",
+        "Campo de caption/tags abaixo"
+      ],
+      "containerRule": "Grid quadrado uniforme 5–6 colunas."
+    },
+    {
+      "id": "collection-folder-card",
+      "name": "Collection Folder Card",
+      "usedInPages": [
+        "Perfil & Ativos"
+      ],
+      "aspectRatio": "4:3 (Grade 2×2 interna)",
+      "slots": [
+        "4 mini-quadrantes vazios",
+        "Título da pasta",
+        "Contagem de itens"
+      ],
+      "containerRule": "Agrupamento visual em mosaico 2×2 sem conteúdo."
+    },
+    {
+      "id": "pricing-tier-card",
+      "name": "Pricing Tier Card",
+      "usedInPages": [
+        "Planos & Créditos"
+      ],
+      "aspectRatio": "Vertical 1:1.6",
+      "slots": [
+        "Nome do nível",
+        "Slot de preço tabular",
+        "Slot de Stamina mensal",
+        "Lista de 5 linhas de benefício",
+        "Botão Assinar"
+      ],
+      "containerRule": "Grid 4 colunas simétrico com alinhamento inferior do CTA."
+    }
+  ]
+}

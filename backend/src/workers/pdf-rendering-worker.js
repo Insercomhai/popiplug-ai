@@ -1,10 +1,7 @@
-import { runMediaProcessingWorker } from './media-processing-worker.js';
+﻿import { runMediaProcessingWorker } from './media-processing-worker.js';
 
 export async function runPdfRenderingWorker({ once = false } = {}) {
-  return runMediaProcessingWorker({
-    name: 'native-pdf-rendering',
-    once,
-  });
+  return runMediaProcessingWorker({ name: 'native-pdf-rendering', once });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -15,3 +12,4 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 }
 
 export default runPdfRenderingWorker;
+

@@ -1,0 +1,14 @@
+import { Router } from 'express';
+import { requireAuth } from '../middleware/auth.js';
+import { workspaceContext } from '../middleware/workspace-context.middleware.js';
+import { approveApproval, createApprovalRequest, listApprovals, rejectApproval } from '../services/approval.service.js';
+import { scheduleApprovalAutomationJobs } from '../services/approval-automation-worker.service.js';
+import { handleSseStream } from '../services/live-event-stream.service.js';
+const router = Router();
+router.use(requireAuth, workspaceContext({ required: 'governance.read', optional: false }));
+router.get('/', async (req, res, next) => { try { res.json(await listApprovals({ query: req.query, workspace: req.workspace })); } catch (error) { next(error); } });
+router.get('/stream', async (req, res, next) => { try { await handleSseStream({ req, res, workspace: req.workspace, user: req.user, streamType: 'approvals' }); } catch (error) { next(error); } });
+router.post('/', workspaceContext({ required: 'governance.write', optional: false }), async (req, res, next) => { try { const approval = await createApprovalRequest({ user: req.user, workspace: req.workspace, body: req.body, req }); await scheduleApprovalAutomationJobs({ approval, workspace: req.workspace, reminderMinutes: req.body.reminderMinutes || 60, escalationMinutes: req.body.escalationMinutes || 240 }); res.status(201).json({ approval }); } catch (error) { next(error); } });
+router.post('/:id/approve', workspaceContext({ required: 'governance.approve', optional: false }), async (req, res, next) => { try { res.json({ approval: await approveApproval({ id: req.params.id, user: req.user, workspace: req.workspace, body: req.body, req }) }); } catch (error) { next(error); } });
+router.post('/:id/reject', workspaceContext({ required: 'governance.approve', optional: false }), async (req, res, next) => { try { res.json({ approval: await rejectApproval({ id: req.params.id, user: req.user, workspace: req.workspace, body: req.body, req }) }); } catch (error) { next(error); } });
+export default router;

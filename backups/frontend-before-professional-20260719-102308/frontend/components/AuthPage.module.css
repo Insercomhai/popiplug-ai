@@ -1,0 +1,695 @@
+.authPage {
+  min-height: 100vh;
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background:
+    radial-gradient(circle at 14% 10%, rgba(111, 61, 255, .28), transparent 28%),
+    radial-gradient(circle at 86% 84%, rgba(28, 207, 255, .16), transparent 30%),
+    #050506;
+}
+
+.authModal {
+  width: min(1480px, 100%);
+  min-height: min(860px, calc(100vh - 36px));
+  display: grid;
+  grid-template-columns: minmax(380px, 520px) minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid rgba(116, 99, 255, .46);
+  border-radius: 34px;
+  background: rgba(8, 8, 12, .94);
+  box-shadow: 0 34px 100px rgba(0, 0, 0, .64), 0 0 70px rgba(97, 67, 255, .18);
+}
+
+.loginPanel {
+  position: relative;
+  z-index: 2;
+  padding: 54px 44px 34px;
+  display: flex;
+  flex-direction: column;
+  background:
+    linear-gradient(145deg, rgba(0, 0, 0, .98), rgba(11, 9, 17, .98)),
+    radial-gradient(circle at 90% 5%, rgba(128, 64, 255, .2), transparent 26%);
+}
+
+.brandMark {
+  width: 78px;
+  height: 78px;
+  margin: 64px auto 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
+}
+
+.brandMark img {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+  border-radius: 18px;
+}
+
+.titleBlock {
+  text-align: center;
+}
+
+.titleBlock h1 {
+  margin: 0;
+  font-size: clamp(34px, 3vw, 46px);
+  line-height: 1.02;
+  letter-spacing: 0;
+  font-weight: 900;
+}
+
+.titleBlock p {
+  margin: 14px 0 26px;
+  color: rgba(255, 255, 255, .68);
+  font-size: 17px;
+}
+
+.modeSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .06);
+}
+
+.modeSwitch button,
+.socialStack button,
+.moreLogin,
+.submitButton,
+.closeButton,
+.progressTabs button {
+  font-family: inherit;
+}
+
+.modeSwitch button {
+  min-height: 42px;
+  border: 0;
+  border-radius: 14px;
+  color: rgba(255, 255, 255, .74);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.modeSwitch .activeMode {
+  color: #fff;
+  background: linear-gradient(135deg, #744dff, #b44dff);
+}
+
+.socialStack {
+  display: grid;
+  gap: 14px;
+}
+
+.socialStack button {
+  position: relative;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .015));
+  font-size: 18px;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+.socialStack button:hover,
+.submitButton:hover,
+.closeButton:hover {
+  transform: translateY(-1px);
+  border-color: rgba(173, 133, 255, .55);
+}
+
+.googleLogo {
+  font-size: 24px;
+  font-weight: 900;
+  background: conic-gradient(from -45deg, #4285f4, #34a853, #fbbc05, #ea4335, #4285f4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.facebookLogo {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #1877f2;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.appleLogo {
+  min-width: 34px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #111;
+  background: #fff;
+  border-radius: 999px;
+  padding: 5px 6px;
+}
+
+.moreLogin {
+  width: fit-content;
+  margin: 18px 0 10px;
+  padding: 0;
+  border: 0;
+  color: #1f9cff;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.moreLogin span {
+  margin-left: 8px;
+}
+
+.emailForm {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .035);
+}
+
+.emailForm label {
+  display: grid;
+  gap: 7px;
+  color: rgba(255, 255, 255, .78);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.emailForm input {
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, .13);
+  border-radius: 12px;
+  color: #fff;
+  background: rgba(0, 0, 0, .34);
+  outline: none;
+}
+
+.emailForm input:focus {
+  border-color: rgba(132, 91, 255, .9);
+  box-shadow: 0 0 0 3px rgba(132, 91, 255, .16);
+}
+
+.submitButton {
+  height: 50px;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, #764cff, #b84dff);
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.submitButton:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+.statusMessage {
+  margin: 12px 0 0;
+  color: #ffd36d;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.statsRow {
+  margin-top: auto;
+  padding-top: 36px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  color: rgba(255, 255, 255, .7);
+  font-size: 15px;
+}
+
+.statsRow strong {
+  display: block;
+  color: #fff;
+  font-size: 24px;
+  line-height: 1.1;
+}
+
+.termsText {
+  margin: 22px 0 0;
+  color: rgba(255, 255, 255, .62);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.termsText a {
+  color: #2da8ff;
+}
+
+.showcasePanel {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  min-height: 760px;
+  padding: 0 48px 40px;
+  background: #111;
+  isolation: isolate;
+}
+
+.showcasePanel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background: linear-gradient(120deg, #7dd3ff 0%, #76b9ff 28%, #f2c46f 55%, #8d1f1e 100%);
+  animation: slowPan 12s ease-in-out infinite alternate;
+}
+
+.showcasePanel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent 20%, rgba(0, 0, 0, .2) 50%, rgba(0, 0, 0, .78) 100%);
+}
+
+.slideStudio::before {
+  background: linear-gradient(120deg, #161d39 0%, #7b4dff 34%, #1bd7ff 62%, #191b21 100%);
+}
+
+.slideCommunity::before {
+  background: linear-gradient(120deg, #24103b 0%, #f757b8 34%, #2bb8ff 63%, #121621 100%);
+}
+
+.videoTexture {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: .75;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, .7) 0 4%, transparent 4.2%),
+    radial-gradient(circle at 72% 20%, rgba(255, 255, 255, .18) 0 16%, transparent 16.5%),
+    linear-gradient(115deg, transparent 0 28%, rgba(0, 0, 0, .32) 28.5% 31%, transparent 31.5%),
+    linear-gradient(20deg, transparent 0 46%, rgba(255, 255, 255, .25) 46.5% 48%, transparent 48.5%);
+  filter: saturate(1.15);
+}
+
+.slidePersonOne,
+.slidePersonTwo {
+  position: absolute;
+  bottom: 18%;
+  width: 26%;
+  max-width: 300px;
+  aspect-ratio: 1 / 1.55;
+  border-radius: 48% 48% 18% 18%;
+  background:
+    radial-gradient(circle at 50% 18%, #ffd6b0 0 12%, transparent 12.5%),
+    linear-gradient(160deg, transparent 0 27%, #f5d46c 27.5% 62%, #111 62.5% 100%);
+  box-shadow: 0 26px 80px rgba(0, 0, 0, .4);
+}
+
+.slidePersonOne {
+  right: 32%;
+  transform: rotate(-7deg);
+}
+
+.slidePersonTwo {
+  right: 10%;
+  background:
+    radial-gradient(circle at 50% 18%, #f7c49b 0 12%, transparent 12.5%),
+    linear-gradient(160deg, transparent 0 27%, #65b9ff 27.5% 62%, #131313 62.5% 100%);
+  transform: rotate(6deg);
+}
+
+.closeButton {
+  position: absolute;
+  top: 26px;
+  right: 26px;
+  z-index: 4;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: #fff;
+  text-decoration: none;
+  font-size: 24px;
+  background: rgba(21, 31, 46, .54);
+  border: 1px solid rgba(255, 255, 255, .2);
+  backdrop-filter: blur(12px);
+}
+
+.showcaseContent {
+  position: relative;
+  z-index: 2;
+  max-width: 820px;
+  margin-bottom: 108px;
+}
+
+.showcaseContent h2 {
+  margin: 0 0 22px;
+  font-size: clamp(42px, 5vw, 68px);
+  line-height: 1;
+  letter-spacing: 0;
+  font-weight: 950;
+  text-shadow: 0 8px 28px rgba(0, 0, 0, .45);
+}
+
+.showcaseContent p {
+  max-width: 760px;
+  margin: 0;
+  font-size: clamp(19px, 2vw, 27px);
+  line-height: 1.34;
+  font-weight: 760;
+  text-shadow: 0 6px 22px rgba(0, 0, 0, .55);
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.chipRow span {
+  padding: 13px 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .18);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 850;
+  backdrop-filter: blur(12px);
+}
+
+.chipRow span:first-child {
+  background: linear-gradient(135deg, #8d4cff, #cc63ff);
+}
+
+.progressTabs {
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  bottom: 34px;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.progressTabs button {
+  border: 0;
+  color: rgba(255, 255, 255, .52);
+  background: transparent;
+  text-align: left;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.progressTabs span {
+  display: block;
+  height: 3px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .24);
+  overflow: hidden;
+}
+
+.progressTabs .activeTab {
+  color: #fff;
+  font-weight: 900;
+}
+
+.progressTabs .activeTab span {
+  background: linear-gradient(90deg, #fff 0 38%, rgba(255, 255, 255, .24) 38% 100%);
+}
+
+@keyframes slowPan {
+  from { transform: scale(1.03) translateX(-1.5%); }
+  to { transform: scale(1.08) translateX(1.5%); }
+}
+
+@media (max-width: 980px) {
+  .authPage {
+    padding: 10px;
+    align-items: flex-start;
+  }
+
+  .authModal {
+    grid-template-columns: 1fr;
+    border-radius: 24px;
+  }
+
+  .loginPanel {
+    padding: 32px 22px;
+  }
+
+  .brandMark {
+    margin-top: 10px;
+  }
+
+  .showcasePanel {
+    min-height: 560px;
+    padding: 0 24px 28px;
+  }
+
+  .showcaseContent {
+    margin-bottom: 118px;
+  }
+
+  .progressTabs {
+    left: 24px;
+    right: 24px;
+  }
+
+  .statsRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Compact login modal requested: centered, smaller width and height. */
+.authPage {
+  padding: 40px 24px;
+  align-items: center;
+}
+
+.authModal {
+  width: min(1120px, calc(100vw - 80px));
+  height: min(680px, calc(100vh - 80px));
+  min-height: 0;
+  grid-template-columns: minmax(330px, 410px) minmax(0, 1fr);
+  border-radius: 28px;
+}
+
+.loginPanel {
+  min-height: 0;
+  overflow: auto;
+  padding: 30px 30px 24px;
+  scrollbar-width: thin;
+}
+
+.brandMark {
+  width: 62px;
+  height: 62px;
+  margin: 18px auto 18px;
+  border-radius: 18px;
+}
+
+.brandMark img {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+}
+
+.titleBlock h1 {
+  font-size: clamp(28px, 2.3vw, 36px);
+}
+
+.titleBlock p {
+  margin: 10px 0 18px;
+  font-size: 14px;
+}
+
+.modeSwitch {
+  margin-bottom: 12px;
+}
+
+.modeSwitch button {
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.socialStack {
+  gap: 10px;
+}
+
+.socialStack button {
+  min-height: 46px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.googleLogo {
+  font-size: 20px;
+}
+
+.facebookLogo {
+  width: 21px;
+  height: 21px;
+  font-size: 19px;
+}
+
+.moreLogin {
+  margin: 12px 0 8px;
+  font-size: 14px;
+}
+
+.emailForm {
+  gap: 9px;
+  padding: 12px;
+  border-radius: 14px;
+}
+
+.emailForm input {
+  height: 40px;
+  border-radius: 10px;
+}
+
+.submitButton {
+  height: 44px;
+  border-radius: 12px;
+}
+
+.statusMessage {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.statsRow {
+  padding-top: 18px;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.statsRow strong {
+  font-size: 21px;
+}
+
+.termsText {
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.showcasePanel {
+  min-height: 0;
+  height: 100%;
+  padding: 0 36px 28px;
+}
+
+.closeButton {
+  top: 20px;
+  right: 20px;
+  width: 38px;
+  height: 38px;
+  font-size: 20px;
+}
+
+.slidePersonOne,
+.slidePersonTwo {
+  bottom: 20%;
+  width: 24%;
+}
+
+.showcaseContent {
+  max-width: 610px;
+  margin-bottom: 82px;
+}
+
+.showcaseContent h2 {
+  margin-bottom: 14px;
+  font-size: clamp(34px, 4vw, 48px);
+}
+
+.showcaseContent p {
+  max-width: 600px;
+  font-size: clamp(16px, 1.6vw, 21px);
+}
+
+.chipRow {
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.chipRow span {
+  padding: 10px 14px;
+  font-size: 13px;
+}
+
+.progressTabs {
+  left: 36px;
+  right: 36px;
+  bottom: 24px;
+}
+
+.progressTabs button {
+  font-size: 15px;
+}
+
+.progressTabs span {
+  margin-bottom: 9px;
+}
+
+@media (max-width: 980px) {
+  .authPage {
+    padding: 16px;
+  }
+
+  .authModal {
+    width: min(620px, calc(100vw - 24px));
+    height: auto;
+    max-height: calc(100vh - 32px);
+    grid-template-columns: 1fr;
+  }
+
+  .showcasePanel {
+    min-height: 420px;
+  }
+}
+
+.loginVideo {
+  position: absolute;
+  inset: 0;
+  z-index: -4;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .86;
+  filter: saturate(1.12) contrast(1.04);
+}
+
+.loginVideo + .videoTexture {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, .7) 0 4%, transparent 4.2%),
+    radial-gradient(circle at 72% 20%, rgba(255, 255, 255, .18) 0 16%, transparent 16.5%),
+    linear-gradient(115deg, transparent 0 28%, rgba(0, 0, 0, .32) 28.5% 31%, transparent 31.5%),
+    linear-gradient(20deg, transparent 0 46%, rgba(255, 255, 255, .25) 46.5% 48%, transparent 48.5%);
+}

@@ -1,0 +1,53 @@
+/* ===== Camada base =====
+   Substitui os 52 stylesheets externos do CDN PopiPlug, que nao resolvem em DNS.
+   Escopada a .ppRef para nao tocar nas 232 rotas existentes. */
+
+.ppRef, .ppRef * { box-sizing: border-box; }
+
+.ppRef {
+  --containerBg: #0a0716;
+  --base-size-8: 8px;
+  --el-header-height: 60px;
+  --el-header-padding: 0 20px;
+  --el-aside-width: 300px;
+  --el-main-padding: 20px;
+  --el-footer-height: 60px;
+  --el-footer-padding: 0 20px;
+  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: #f7f7fb;
+  background:
+    radial-gradient(circle at 25% 0, rgba(123, 97, 255, .20), transparent 34%),
+    linear-gradient(180deg, #08090d, #0d1018 45%, #08090d);
+  background-attachment: fixed;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: 0;
+}
+
+.ppRef a { color: inherit; text-decoration: none; }
+.ppRef img, .ppRef video { max-width: 100%; border: 0; }
+.ppRef button, .ppRef input, .ppRef textarea, .ppRef select { font: inherit; color: inherit; }
+.ppRef h1, .ppRef h2, .ppRef h3, .ppRef h4, .ppRef p,
+.ppRef ul, .ppRef ol, .ppRef figure, .ppRef blockquote { margin: 0; }
+.ppRef ul, .ppRef ol { padding: 0; list-style: none; }
+.ppRef svg { display: block; }
+.ppRef [hidden] { display: none !important; }
+
+.ppRef .flex_c_m { display: flex; align-items: center; justify-content: center; }
+
+.ppRef .el-container { display: flex; flex-direction: row; flex: auto; min-width: 0; box-sizing: border-box; }
+.ppRef .el-container.is-vertical { flex-direction: column; }
+.ppRef .el-container > .el-container { flex-direction: column; }
+.ppRef .el-aside { box-sizing: border-box; width: var(--el-aside-width, 300px); flex-shrink: 0; overflow: auto; }
+.ppRef .el-main { box-sizing: border-box; padding: var(--el-main-padding, 20px); flex: auto; display: block; overflow: auto; }
+.ppRef .el-header { box-sizing: border-box; padding: var(--el-header-padding, 0 20px); height: var(--el-header-height, 60px); flex-shrink: 0; }
+.ppRef .el-footer { box-sizing: border-box; padding: var(--el-footer-padding, 0 20px); height: var(--el-footer-height, 60px); flex-shrink: 0; }
+
+.ppRef .iconfont, .ppRef .iconfont-v2 { font-style: normal; line-height: 1; }
+.ppRef .display_none { display: none !important; }
+.ppRef .text-no-wrap { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

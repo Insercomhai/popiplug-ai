@@ -110,26 +110,26 @@ export default function SiteHeader() {
     <>
       <div className="promoTop">
         <span>KLING 3.0 x WAN 2.7, Ate 89% de Desconto!</span>
-        <Link className="promoCart" href="https://plans.popiplug.com" aria-label="Ver promocao">
+        <Link className="promoCart" href="/pt-pt/pricing" aria-label="Ver promocao">
           <Image src="/brand/popiplug-cart-ai.jpeg" alt="" width={36} height={36} />
         </Link>
         <button type="button" aria-label="Fechar promocao">x</button>
       </div>
 
       <header className="siteHeader">
-        <Link className="headerLogo" href={appConfig.siteUrl} aria-label="POPIPLUG AI inicio">
+        <Link className="headerLogo" href="/" aria-label="POPIPLUG AI inicio">
           <Image src="/brand/popiplug-logo-adjusted.jpeg" alt="POPIPLUG AI" width={70} height={70} priority />
         </Link>
 
         <nav className="headerNav" aria-label="Navegacao principal">
           <ProductsMegaMenu />
-          <Link className="navLink" href={`${appConfig.appUrl}/pt-pt/effects`}>Efeitos</Link>
-          <Link className="navLink" href={`${appConfig.appUrl}/models`}>Modelos</Link>
-          <Link className="navLink" href={appConfig.docsUrl}>Recursos</Link>
-          <Link className="navLink" href={appConfig.galleryUrl}>Comunidade</Link>
+          <Link className="navLink" href="/pt-pt/apps/effects/edit">Efeitos</Link>
+          <Link className="navLink" href="/models">Modelos</Link>
+          <Link className="navLink" href="/docs">Recursos</Link>
+          <Link className="navLink" href="/gallery">Comunidade</Link>
         </nav>
 
-        <form className="headerSearch" action={appConfig.galleryUrl} role="search">
+        <form className="headerSearch" action="/gallery" role="search">
           <select aria-label="Tipo de busca" defaultValue="all">
             <option value="all">Tudo</option>
             <option value="video">Video</option>
@@ -151,7 +151,7 @@ export default function SiteHeader() {
               ))}
             </div>
           </div>
-          <Link className="cartImageBtn" href="https://plans.popiplug.com" aria-label="Carrinho de creditos">
+          <Link className="cartImageBtn" href="/pt-pt/pricing" aria-label="Carrinho de creditos">
             <Image src="/brand/popiplug-cart-ai.jpeg" alt="" width={40} height={40} />
           </Link>
           <select className="languageSelect" aria-label="Selecionar idioma" defaultValue="pt">
@@ -160,7 +160,7 @@ export default function SiteHeader() {
             <option value="es">ES</option>
             <option value="fr">FR</option>
           </select>
-          <Link className="loginBtn" href={appConfig.authUrl}>Login</Link>
+          <Link className="loginBtn" href="/login">Login</Link>
         </div>
       </header>
     </>

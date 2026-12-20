@@ -1,10 +1,7 @@
-import { runMediaProcessingWorker } from './media-processing-worker.js';
+﻿import { runMediaProcessingWorker } from './media-processing-worker.js';
 
 export async function runVideoExtractionWorker({ once = false } = {}) {
-  return runMediaProcessingWorker({
-    name: 'native-video-extraction',
-    once,
-  });
+  return runMediaProcessingWorker({ name: 'native-video-extraction', once });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -15,3 +12,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 }
 
 export default runVideoExtractionWorker;
+
+

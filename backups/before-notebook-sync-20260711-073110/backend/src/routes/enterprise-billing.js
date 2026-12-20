@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { requireAuth } from '../middleware/auth.js';
+import { workspaceContext } from '../middleware/workspace-context.middleware.js';
+import { createBudget, createCostCenter, getEnterpriseBilling } from '../services/billing-governance.service.js';
+const router = Router();
+router.use(requireAuth, workspaceContext({ required: 'billing.read', optional: false }));
+router.get('/', async (req, res, next) => { try { res.json({ billing: await getEnterpriseBilling({ workspace: req.workspace }) }); } catch (error) { next(error); } });
+router.post('/cost-centers', workspaceContext({ required: 'billing.write', optional: false }), async (req, res, next) => { try { res.status(201).json({ costCenter: await createCostCenter({ user: req.user, workspace: req.workspace, body: req.body, req }) }); } catch (error) { next(error); } });
+router.post('/budgets', workspaceContext({ required: 'billing.write', optional: false }), async (req, res, next) => { try { res.status(201).json({ budget: await createBudget({ user: req.user, workspace: req.workspace, body: req.body, req }) }); } catch (error) { next(error); } });
+export default router;

@@ -1,0 +1,31 @@
+/* ============================================================
+   Tailwind CSS v4 — POPIPLUG AI
+
+   Utilitarios puros, SEM preflight (reset global).
+
+   Motivo: o projeto ja tem 232 rotas estilizadas por CSS proprio
+   (globals.css, home-creator.css, app-shell.css, global-shell.css,
+   service-landing.css, ui-controls.css, route-fallbacks.css).
+   O preflight do Tailwind zera margin, padding, tamanho de fonte e
+   lista de TODOS os elementos, o que mudaria a aparencia das paginas
+   existentes sem nenhum aviso.
+
+   O reset necessario ja existe no proprio globals.css:
+     *{box-sizing:border-box}
+     body{margin:0}
+     a{color:inherit;text-decoration:none}
+     button,input,textarea,select{font:inherit}
+     button{cursor:pointer}
+
+   Por isso importamos so as camadas de tema e utilitarios:
+   qualquer regra existente (sem @layer) continua a ganhar de
+   qualquer classe do Tailwind (@layer utilities tem prioridade
+   menor do que estilo nao-camadado).
+
+   Referencia das telas sem conteudo:
+     reference\seaart-model\*.html  e  reference\seaart-model\*.json
+   ============================================================ */
+
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);

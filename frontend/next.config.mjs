@@ -27,11 +27,20 @@ const nextConfig = {
     ]
   },
   async headers() {
+    /* Em dev os nomes dos chunks nao levam hash, por isso um cache
+       "immutable" de 1 ano faz o browser servir sempre o page.js antigo
+       (bundle stale recorrente). So em producao e que faz sentido. */
+    const isDev = process.env.NODE_ENV !== 'production';
     return [
       {
         source: '/_next/static/:path*',
         headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }
+          {
+            key: 'Cache-Control',
+            value: isDev
+              ? 'no-store, no-cache, must-revalidate'
+              : 'public, max-age=31536000, immutable'
+          }
         ]
       },
       {

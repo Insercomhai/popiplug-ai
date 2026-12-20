@@ -60,7 +60,9 @@ export const productGroups = [
 export const productItems = services;
 
 export function productHref(slug) {
-  return `${appConfig.appUrl}/pt-pt/apps/${slug}/edit`;
+  // Caminho relativo: mantem o clique dentro do mesmo dominio em qualquer
+  // ambiente (localhost, preview ou producao), em vez de sair para appUrl.
+  return `/pt-pt/apps/${slug}/edit`;
 }
 
 export function findProduct(slug) {

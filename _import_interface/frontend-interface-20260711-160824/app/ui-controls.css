@@ -1,0 +1,191 @@
+/* POPIPLUG UI controls extracted from raw coco/antd-style references */
+.popiControl,
+.popiSelect,
+.popiNumber,
+.popiTextarea {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  padding: 8px 12px;
+  outline: 0;
+  transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+.popiControl:hover,
+.popiSelect:hover,
+.popiNumber:hover,
+.popiTextarea:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.10);
+}
+
+.popiControl:focus,
+.popiSelect:focus,
+.popiNumber:focus,
+.popiTextarea:focus {
+  border-color: rgba(220, 47, 90, .85);
+  box-shadow: 0 0 0 3px rgba(220, 47, 90, .18);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.popiControl::placeholder,
+.popiTextarea::placeholder {
+  color: rgba(255, 255, 255, .42);
+}
+
+.popiField {
+  display: grid;
+  gap: 8px;
+  color: rgba(255, 255, 255, .72);
+  font-weight: 700;
+}
+
+.popiField small {
+  color: rgba(255, 255, 255, .45);
+  font-weight: 500;
+}
+
+.popiCheckbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, .72);
+  cursor: pointer;
+  user-select: none;
+}
+
+.popiCheckbox input {
+  appearance: none;
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  border: 1px solid #47476b;
+  border-radius: 5px;
+  background: #141419;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease;
+}
+
+.popiCheckbox input:hover {
+  border-color: #dc2f5a;
+}
+
+.popiCheckbox input:checked {
+  background: #dc2f5a;
+  border-color: #dc2f5a;
+}
+
+.popiCheckbox input:checked::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 2px;
+  width: 5px;
+  height: 9px;
+  border: 2px solid #fff;
+  border-top: 0;
+  border-left: 0;
+  transform: rotate(45deg);
+}
+
+.popiSwitch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 48px;
+  height: 26px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .24);
+  cursor: pointer;
+  transition: background .2s ease;
+}
+
+.popiSwitch::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .2s ease;
+}
+
+.popiSwitch[data-checked="true"] {
+  background: #dc2f5a;
+}
+
+.popiSwitch[data-checked="true"]::after {
+  transform: translateX(22px);
+}
+
+.popiDivider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  color: rgba(255, 255, 255, .62);
+  font-size: 14px;
+  margin: 18px 0;
+}
+
+.popiDivider::before,
+.popiDivider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: rgba(157, 157, 247, .27);
+}
+
+.popiCascaderMenu {
+  display: flex;
+  align-items: flex-start;
+  min-width: 360px;
+  overflow: hidden;
+  border: 1px solid rgba(157, 157, 247, .27);
+  border-radius: 8px;
+  background: #141419;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .36);
+}
+
+.popiCascaderColumn {
+  min-width: 150px;
+  max-height: 240px;
+  padding: 6px;
+  overflow: auto;
+  list-style: none;
+  margin: 0;
+}
+
+.popiCascaderColumn:not(:last-child) {
+  border-right: 1px solid rgba(157, 157, 247, .27);
+}
+
+.popiCascaderItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, .75);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .18s ease, color .18s ease;
+}
+
+.popiCascaderItem:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, .08);
+}
+
+.popiCascaderItem.active {
+  color: #fff;
+  font-weight: 800;
+  background: #5b1e2d;
+}

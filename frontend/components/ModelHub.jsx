@@ -2,6 +2,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { apiDelete, apiGet, apiPost } from '../lib/api';
+import ModelShowcaseCard, { Media } from './ModelShowcaseCard';
+import {
+  normalizeRegistryModel,
+  readTheme,
+  registryCategories,
+  registryProviders,
+  registrySeed,
+  showcaseMedia
+} from '../lib/modelShowcase';
 
 function fmtList(value) {
   return Array.isArray(value) && value.length ? value.join(', ') : 'Not set';
@@ -11,18 +20,41 @@ function Metric({ label, value }) {
   return <div className="modelHubMetric"><span>{label}</span><strong>{value || 'Not set'}</strong></div>;
 }
 
+/** Catálogo local no formato da API — usado quando /api/models não responde. */
+function seedData() {
+  return {
+    models: registrySeed(),
+    categories: registryCategories(),
+    providers: registryProviders()
+  };
+}
+
+const STATUS_LABEL = { active: 'ATIVO', planned: 'EM BREVE', draft: 'RASCUNHO' };
+
+/** Registro da API (ou seed) -> campos que o card de vitrine consome. */
+function toShowcase(model) {
+  const item = normalizeRegistryModel(model);
+  return {
+    name: item.name,
+    description: item.description || 'Registry metadata is ready for this model.',
+    family: item.category?.name || 'Model',
+    quality: STATUS_LABEL[item.status] || String(item.status || '').toUpperCase(),
+    status: item.status,
+    cost: `${item.creditsCost || 0} cr`,
+    credits: item.creditsCost || 0,
+    routes: item.routes,
+    provider: item.provider?.name || 'Provider pending',
+    theme: item.theme,
+    runs: '—',
+    likes: '—',
+    meta: [item.contextWindow, item.maxResolution].filter((v) => v && v !== '—'),
+    placeholder: item.placeholder
+  };
+}
+
 function ModelCard({ model }) {
-  const provider = model.provider?.name || 'Provider pending';
-  const category = model.category?.name || 'Uncategorized';
-  return <a className="modelHubCard" href={`/models/${model.slug}`}>
-    <div className="modelHubThumb">{model.thumbnailUrl ? <img src={model.thumbnailUrl} alt="" /> : <span>{model.name?.slice(0, 2).toUpperCase()}</span>}</div>
-    <div>
-      <span className="modelHubBadge">{category}</span>
-      <h2>{model.name}</h2>
-      <p>{model.description || 'Registry metadata is ready for this model.'}</p>
-      <small>{provider} · {model.status} · {model.creditsCost || 0} credits</small>
-    </div>
-  </a>;
+  const item = normalizeRegistryModel(model);
+  return <ModelShowcaseCard model={toShowcase(model)} href={`/models/${item.slug}`} />;
 }
 
 export function ModelDirectory() {
@@ -38,9 +70,18 @@ export function ModelDirectory() {
         apiGet('/api/models/categories'),
         apiGet('/api/models/providers')
       ]);
-      setData({ models: models.models || [], categories: categories.categories || [], providers: providers.providers || [] });
+      const list = models.models || [];
+      if (!list.length) {
+        // API respondeu sem registros: mantém a ligação e mostra o catálogo local.
+        setData(seedData());
+        return;
+      }
+      setData({ models: list, categories: categories.categories || [], providers: providers.providers || [] });
     } catch (err) {
-      setError(err.message);
+      // API indisponível: a chamada continua a ser feita, mas a tela
+      // nunca fica vazia — entra o catálogo local.
+      setError(`API indisponível (${err.message}) — a exibir o catálogo local.`);
+      setData(seedData());
     }
   }
 
@@ -80,35 +121,107 @@ export function ModelDirectory() {
 
 export function ModelDetail({ slug }) {
   const [model, setModel] = useState(null);
-  const [error, setError] = useState('');
+  const [note, setNote] = useState('');
 
   useEffect(() => {
-    apiGet(`/api/models/${slug}`).then((data) => setModel(data.model)).catch((err) => setError(err.message));
+    let alive = true;
+
+    const localFallback = () => {
+      if (!alive) return;
+      const local = registrySeed().find((item) => item.slug === slug);
+      if (local) {
+        setNote('API indisponível — a exibir o registo local.');
+        setModel(local);
+      } else {
+        setNote('Modelo não encontrado no catálogo local.');
+      }
+    };
+
+    // A ligação à API mantém-se; o catálogo local entra só se ela falhar.
+    apiGet(`/api/models/${slug}`)
+      .then((data) => {
+        if (!alive) return;
+        if (data && data.model) setModel(data.model);
+        else localFallback();
+      })
+      .catch(localFallback);
+
+    return () => { alive = false; };
   }, [slug]);
 
-  if (error) return <main className="modelHubPage"><p className="modelHubError">{error}</p></main>;
-  if (!model) return <main className="modelHubPage"><p>Loading model registry record...</p></main>;
+  if (!model) {
+    return <main className="modelHubPage">
+      <p className="modelHubError">{note || 'Loading model registry record...'}</p>
+    </main>;
+  }
+
+  const item = normalizeRegistryModel(model);
+  const theme = readTheme(item.theme);
+  const media = showcaseMedia(item);
+  const family = item.category?.name || 'Model';
 
   return <main className="modelHubPage">
+    {note ? <p className="modelHubError">{note}</p> : null}
+
+    <section
+      className="mx-auto mb-7 w-full max-w-[1180px] overflow-hidden rounded-2xl border"
+      style={{ borderColor: `rgba(${theme.glow},.45)`, background: '#131720', boxShadow: `0 30px 60px -40px rgba(${theme.glow},.9)` }}
+    >
+      <div className="relative aspect-[21/9] w-full overflow-hidden bg-[#0E1118] sm:aspect-[21/8]">
+        <Media media={media} theme={theme} className="absolute inset-0 h-full w-full object-cover" />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: `linear-gradient(140deg, rgba(${theme.glow},.55), transparent 55%)`, mixBlendMode: 'soft-light' }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ background: 'linear-gradient(180deg, rgba(0,0,0,.10) 30%, rgba(0,0,0,.90) 100%)' }}
+        />
+        <span
+          className="absolute left-4 top-4 rounded-full px-2.5 py-1 text-[11px] font-black tracking-wider"
+          style={{ background: theme.accent, color: '#0b0d12' }}
+        >
+          {family}
+        </span>
+        <span className="absolute right-4 top-4 rounded-full border border-white/25 bg-black/45 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
+          {item.status}
+        </span>
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-3 p-4 sm:p-6">
+          <span
+            className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-white/25"
+            style={{ boxShadow: `0 0 22px rgba(${theme.glow},.85)` }}
+          >
+            <Media media={media} theme={theme} className="h-full w-full object-cover" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block truncate text-xl font-black text-white sm:text-3xl">{item.name}</strong>
+            <span className="block truncate text-xs text-white/65 sm:text-sm">
+              {item.provider?.name || 'Provider pending'} · {item.versions?.[0]?.version || 'v1'}
+            </span>
+          </span>
+        </div>
+      </div>
+    </section>
+
     <section className="modelDetailHero">
       <a href="/models">Models</a>
-      <span>{model.provider?.name || 'Provider pending'} · {model.category?.name || 'Category pending'}</span>
-      <h1>{model.name}</h1>
-      <p>{model.description || 'Registry metadata is ready for this model.'}</p>
+      <span>{item.provider?.name || 'Provider pending'} · {family}</span>
+      <h1>{item.name}</h1>
+      <p>{item.description || 'Registry metadata is ready for this model.'}</p>
       <div>
-        <Metric label="Status" value={model.status} />
-        <Metric label="Credits" value={model.creditsCost} />
-        <Metric label="Context" value={model.contextWindow} />
-        <Metric label="Resolution" value={model.maxResolution} />
+        <Metric label="Status" value={item.status} />
+        <Metric label="Credits" value={item.creditsCost} />
+        <Metric label="Context" value={item.contextWindow} />
+        <Metric label="Resolution" value={item.maxResolution} />
       </div>
     </section>
     <section className="modelDetailGrid">
-      <article><h2>Capabilities</h2><p>{fmtList((model.capabilities || []).map((item) => item.name))}</p></article>
-      <article><h2>Languages</h2><p>{fmtList(model.languages)}</p></article>
-      <article><h2>Versions</h2><p>{fmtList((model.versions || []).map((item) => item.version))}</p></article>
-      <article><h2>Pricing</h2><p>{fmtList((model.pricing || []).map((item) => `${item.creditsCost} credits/${item.unit}`))}</p></article>
-      <article><h2>Parameters</h2><p>{fmtList((model.parameters || []).map((item) => item.name))}</p></article>
-      <article><h2>Links</h2><p>{model.documentationUrl ? <a href={model.documentationUrl}>Documentation</a> : 'Documentation pending'} {model.homepageUrl ? <a href={model.homepageUrl}>Homepage</a> : null}</p></article>
+      <article><h2>Capabilities</h2><p>{fmtList((item.capabilities || []).map((entry) => entry.name))}</p></article>
+      <article><h2>Languages</h2><p>{fmtList(item.languages)}</p></article>
+      <article><h2>Versions</h2><p>{fmtList((item.versions || []).map((entry) => entry.version))}</p></article>
+      <article><h2>Pricing</h2><p>{fmtList((item.pricing || []).map((entry) => `${entry.creditsCost} credits/${entry.unit}`))}</p></article>
+      <article><h2>Parameters</h2><p>{fmtList((item.parameters || []).map((entry) => entry.name))}</p></article>
+      <article><h2>Links</h2><p>{item.documentationUrl ? <a href={item.documentationUrl}>Documentation</a> : 'Documentation pending'} {item.homepageUrl ? <a href={item.homepageUrl}>Homepage</a> : null}</p></article>
     </section>
   </main>;
 }

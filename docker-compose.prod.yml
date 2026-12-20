@@ -36,3 +36,23 @@ services:
 
   popiplug-db:
     logging: *default-logging
+
+  operations-worker:
+    logging: *default-logging
+    environment:
+      NODE_ENV: production
+
+  alert-worker:
+    logging: *default-logging
+    environment:
+      NODE_ENV: production
+
+  approval-automation-worker:
+    logging: *default-logging
+    environment:
+      NODE_ENV: production
+
+  report-worker:
+    logging: *default-logging
+    environment:
+      NODE_ENV: production

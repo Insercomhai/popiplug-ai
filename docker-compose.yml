@@ -219,6 +219,109 @@ services:
       timeout: 10s
       retries: 5
       start_period: 20s
+
+  operations-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-operations-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/operations-worker.js"]
+    env_file:
+      - .env
+    environment:
+      OPERATIONS_WORKER_TYPE: operations-worker
+      OPERATIONS_WORKER_TASKS: operations_health,provider_health_history,worker_health_history,policy_simulation_cleanup,event_retention_cleanup
+      OPERATIONS_WORKER_INTERVAL_MS: ${OPERATIONS_WORKER_INTERVAL_MS:-60000}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/operations-worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  alert-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-alert-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/operations-worker.js"]
+    env_file:
+      - .env
+    environment:
+      OPERATIONS_WORKER_TYPE: alert-worker
+      OPERATIONS_WORKER_TASKS: alert_evaluation
+      OPERATIONS_WORKER_INTERVAL_MS: ${ALERT_WORKER_INTERVAL_MS:-60000}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/operations-worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  approval-automation-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-approval-automation-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/operations-worker.js"]
+    env_file:
+      - .env
+    environment:
+      OPERATIONS_WORKER_TYPE: approval-automation-worker
+      OPERATIONS_WORKER_TASKS: approval_reminders,approval_escalation,approval_expiration,approval_rules
+      OPERATIONS_WORKER_INTERVAL_MS: ${APPROVAL_WORKER_INTERVAL_MS:-60000}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/operations-worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  report-worker:
+    build:
+      context: ./backend
+    container_name: popiplug-report-worker
+    restart: unless-stopped
+    command: ["node", "src/workers/operations-worker.js"]
+    env_file:
+      - .env
+    environment:
+      OPERATIONS_WORKER_TYPE: report-worker
+      OPERATIONS_WORKER_TASKS: report_scheduling
+      OPERATIONS_WORKER_INTERVAL_MS: ${REPORT_WORKER_INTERVAL_MS:-60000}
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      popiplug-db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "src/workers/operations-worker-healthcheck.js"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
   redis:
     image: redis:7-alpine
     container_name: popiplug-redis
@@ -249,5 +352,3 @@ services:
 
 volumes:
   postgres_data:
-
-

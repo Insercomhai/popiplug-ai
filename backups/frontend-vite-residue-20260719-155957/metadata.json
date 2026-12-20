@@ -1,0 +1,9 @@
+{
+  "name": "POPIPLUG AI",
+  "description": "Plataforma de criação e geração de arte por inteligência artificial com UI inspirada no SeaArt.ai, estilizada em azul e roxo.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
